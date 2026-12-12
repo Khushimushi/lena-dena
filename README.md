@@ -13,6 +13,8 @@ People buy expensive things they only use a few times: a DSLR for one trip, a dr
 | Frontend | React 19, Vite, React Router, Axios |
 | Backend  | Node.js, Express 5 |
 | Database | MongoDB Atlas with Mongoose |
+| Auth & validation | JWT, bcryptjs, zod, express-rate-limit |
+| Testing | Vitest, Supertest, mongodb-memory-server |
 
 ## Project structure
 
@@ -60,6 +62,35 @@ npm run dev
 ```
 - Frontend: http://localhost:5173
 - API: http://localhost:5000/api/health
+
+### Test
+```bash
+npm test --prefix server
+```
+API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-server`), so they never touch your real database.
+
+## Features
+
+### Authentication (Milestone 2)
+- Register / log in with email and password; passwords hashed with bcrypt (cost 10)
+- Stateless JWT auth (`Authorization: Bearer <token>`, 7-day expiry)
+- Protected API routes (`protect` middleware) and protected React routes (`<ProtectedRoute>`); after login the user returns to the page they were trying to open
+- Profile page: edit name, phone, city, bio, avatar; change password
+- Public profile endpoint exposes only non-sensitive fields
+- Request validation with zod on the server, mirrored in the client for instant feedback
+- Login rate limit (20 attempts / 15 min per IP) and identical error message *and* timing for unknown email vs. wrong password, so accounts can't be enumerated
+
+## API reference
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/api/health` | – | API and database status |
+| POST | `/api/auth/register` | – | Create account → `{ user, token }` |
+| POST | `/api/auth/login` | – | Log in → `{ user, token }` |
+| GET | `/api/auth/me` | ✔ | Current user |
+| PATCH | `/api/auth/me` | ✔ | Update profile (name, phone, city, bio, avatarUrl) |
+| PATCH | `/api/auth/me/password` | ✔ | Change password → fresh `{ user, token }` |
+| GET | `/api/users/:id` | – | Public profile |
 
 ## API response format
 

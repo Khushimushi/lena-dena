@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
-import { env, isProduction } from './config/env.js';
+import { env } from './config/env.js';
 import apiRoutes from './routes/index.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
@@ -10,6 +10,10 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 // and send requests to it without opening a real port.
 const app = express();
 
+// Hosts like Render sit behind a proxy; this makes req.ip the real client IP
+// (the rate limiter counts attempts per IP).
+app.set('trust proxy', 1);
+
 app.use(
   cors({
     origin: env.clientOrigins,
@@ -17,7 +21,7 @@ app.use(
   })
 );
 app.use(express.json({ limit: '1mb' }));
-if (!isProduction) app.use(morgan('dev')); // log each request in development
+if (env.nodeEnv === 'development') app.use(morgan('dev')); // log each request while coding
 
 app.use('/api', apiRoutes);
 
