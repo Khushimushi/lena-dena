@@ -37,6 +37,10 @@ const userSchema = new mongoose.Schema(
     city: { type: String, trim: true, maxlength: 60 },
     bio: { type: String, trim: true, maxlength: 500 },
     avatarUrl: { type: String, trim: true },
+    // Bumped on every password change. Each JWT carries the version it was
+    // issued with; a mismatch means "issued before the last password change",
+    // so stolen tokens die as soon as the owner changes their password.
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true } // adds createdAt / updatedAt
 );
@@ -57,6 +61,7 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 userSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.password;
+    delete ret.tokenVersion;
     delete ret.__v;
     return ret;
   },

@@ -6,7 +6,10 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
 export function validatePassword(password) {
   if (!password || password.length < 8) return 'Password must be at least 8 characters';
-  if (password.length > 72) return 'Password must be at most 72 characters';
+  // bcrypt only uses the first 72 bytes; accented letters/emoji take 2-4 bytes each.
+  if (new TextEncoder().encode(password).length > 72) {
+    return 'Password must be at most 72 bytes (fewer if you use accents or emoji)';
+  }
   if (!/[A-Za-z]/.test(password)) return 'Password must contain a letter';
   if (!/\d/.test(password)) return 'Password must contain a number';
   return '';

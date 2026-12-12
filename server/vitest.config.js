@@ -6,7 +6,7 @@ export default defineConfig({
     // Values the app needs at import time; tests never touch the real database.
     env: {
       NODE_ENV: 'test',
-      JWT_SECRET: 'test-secret',
+      JWT_SECRET: 'test-secret-at-least-32-characters-long',
       MONGO_URI: 'mongodb://set-by-tests',
     },
     setupFiles: ['./tests/setup.js'],

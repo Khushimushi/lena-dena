@@ -26,6 +26,11 @@ export async function protect(req, res, next) {
   const user = await User.findById(payload.sub);
   if (!user) throw ApiError.unauthorized('This account no longer exists');
 
+  // Token was issued before the last password change -> revoked.
+  if ((payload.v ?? 0) !== user.tokenVersion) {
+    throw ApiError.unauthorized('Your session has expired, please log in again');
+  }
+
   req.user = user;
   next();
 }
@@ -37,7 +42,8 @@ export async function optionalAuth(req, res, next) {
   if (!token) return next();
   try {
     const payload = verifyToken(token);
-    req.user = (await User.findById(payload.sub)) || undefined;
+    const user = await User.findById(payload.sub);
+    if (user && (payload.v ?? 0) === user.tokenVersion) req.user = user;
   } catch {
     // ignore bad tokens on public routes
   }

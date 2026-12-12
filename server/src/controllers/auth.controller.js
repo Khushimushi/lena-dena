@@ -12,7 +12,7 @@ const DUMMY_HASH = bcrypt.hashSync('timing-safe-dummy-password', 10);
 function sendAuth(res, statusCode, user) {
   res.status(statusCode).json({
     success: true,
-    data: { user, token: signToken(user._id) },
+    data: { user, token: signToken(user) },
   });
 }
 
@@ -51,10 +51,16 @@ export async function getMe(req, res) {
   res.json({ success: true, data: { user: req.user } });
 }
 
+// Fields a user may edit on their own profile. Enforced here as well as in
+// updateProfileSchema, so a future schema change can't silently allow
+// `role` or `email` through (defence in depth).
+const EDITABLE_PROFILE_FIELDS = ['name', 'phone', 'city', 'bio', 'avatarUrl'];
+
 // PATCH /api/auth/me  (protected)
 export async function updateMe(req, res) {
-  // req.body only contains whitelisted fields (see updateProfileSchema).
-  Object.assign(req.user, req.body);
+  for (const field of EDITABLE_PROFILE_FIELDS) {
+    if (req.body[field] !== undefined) req.user[field] = req.body[field];
+  }
   await req.user.save();
   res.json({ success: true, data: { user: req.user } });
 }
@@ -71,6 +77,7 @@ export async function changePassword(req, res) {
   }
 
   user.password = newPassword; // re-hashed by the pre-save hook
+  user.tokenVersion += 1; // revokes every token issued before now
   await user.save();
-  sendAuth(res, 200, user); // fresh token
+  sendAuth(res, 200, user); // fresh token carrying the new version
 }

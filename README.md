@@ -78,7 +78,15 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 - Profile page: edit name, phone, city, bio, avatar; change password
 - Public profile endpoint exposes only non-sensitive fields
 - Request validation with zod on the server, mirrored in the client for instant feedback
-- Login rate limit (20 attempts / 15 min per IP) and identical error message *and* timing for unknown email vs. wrong password, so accounts can't be enumerated
+- Login rate limit (20 attempts / 15 min per IP) and identical error message *and* timing for unknown email vs. wrong password, so accounts can't be enumerated through login
+- Changing your password revokes all older tokens (`tokenVersion` in the JWT); password changes limited to 5 / 15 min per account
+- Passwords checked against bcrypt's 72-**byte** limit; `JWT_SECRET` must be at least 32 characters
+
+## Known limitations
+- **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
+- **Registration reveals existing emails** (409 response). Avoiding that properly needs an email-verification flow, which is out of scope. Mitigated by the IP rate limit.
+- **No refresh tokens:** sessions end after 7 days and the user logs in again.
+- Rate-limit counters are kept in memory, so they reset on restart and aren't shared between multiple server instances.
 
 ## API reference
 

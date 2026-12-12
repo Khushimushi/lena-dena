@@ -5,12 +5,22 @@ import { z } from 'zod';
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Email is not valid'));
 
+// bcrypt silently ignores everything after the first 72 *bytes*. Characters like
+// 'é' or emoji take 2-4 bytes, so a 72-character cap isn't enough: check bytes.
+const MAX_BCRYPT_BYTES = 72;
+const byteLength = (value) => new TextEncoder().encode(value).length;
+
 const password = z
   .string()
   .min(8, 'Password must be at least 8 characters')
-  .max(72, 'Password must be at most 72 characters') // bcrypt only uses the first 72 bytes
+  .max(128, 'Password must be at most 128 characters')
+  .refine((p) => byteLength(p) <= MAX_BCRYPT_BYTES, 'Password must be at most 72 bytes (fewer if you use accents or emoji)')
   .regex(/[A-Za-z]/, 'Password must contain a letter')
   .regex(/\d/, 'Password must contain a number');
+
+// For passwords the user types to prove who they are (login, current password).
+// Not checked for strength, only capped so huge bodies aren't bcrypt-hashed.
+const suppliedPassword = (label) => z.string().min(1, `${label} is required`).max(256);
 
 const optionalText = (max) => z.string().trim().max(max).optional();
 
@@ -22,7 +32,7 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, 'Password is required'),
+  password: suppliedPassword('Password'),
 });
 
 // Only these fields can be edited from the profile page.
@@ -40,6 +50,6 @@ export const updateProfileSchema = z.object({
 });
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Current password is required'),
+  currentPassword: suppliedPassword('Current password'),
   newPassword: password,
 });
