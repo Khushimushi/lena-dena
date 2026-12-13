@@ -148,7 +148,7 @@ Code0's tests went through **three drafts**, each reviewed against the source be
 ### Outcome
 - 15 new edge-case tests; suite grew from 34 to **49 passing tests**.
 - No application bugs found, which is a useful result in itself: the upload limits, ownership checks and validation behave as designed at their boundaries.
-- Commit: <!-- TODO: add hash after committing -->
+- Commit: `1d5eaaa` (test: edge-case tests for listings and uploads)
 - Learned: AI-written tests need the same review as AI-written code. Plausible-looking tests can import things that don't exist, misuse the test library, or assert the wrong behaviour. A test that passes proves little until you've seen it fail against broken code.
 
 ---
@@ -205,7 +205,7 @@ The overlap logic (inclusive end dates, back-to-back bookings), day counts, leap
 
 ### Outcome
 - 1 real concurrency bug found and fixed; 16 new tests; suite grew from 65 to **81 passing**.
-- Commit: <!-- TODO: add hash after committing -->
+- Commit: `ad62ac9` (fix: prevent duplicate booking requests from concurrent submits)
 - Learned: Code0 was good at spotting the *pattern* (check-then-act is the same race we had already fixed for accepting, but missed for creating). It was weak at writing reliable tests for it. Concurrency tests are timing-dependent, so the bug has to be reproduced several times and the fix checked over repeated runs, not a single green run.
 
 ## Activity 4: _(planned)_ PR Reviewer on the full branch before submission (Milestone 7)
