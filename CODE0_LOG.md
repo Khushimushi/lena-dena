@@ -73,12 +73,86 @@ Code0 rated the overall risk **Medium**. It confirmed the core was sound: bcrypt
 ### Outcome
 - 5 of 8 findings fixed, 1 deferred and 2 accepted or rejected, each with a reason.
 - Test suite grew from 13 to 17 tests, including one regression test per fix.
-- Commit: <!-- TODO: add hash after committing -->
+- Commit: `e456c15` (fix: address Code0 security review)
 - Learned: AI review output needs checking. One example attack was wrong even though the finding behind it was right, and the suggested fix for HIGH-1 had a weaker design than a simpler alternative.
 ---
 
-## Activity 2: _(planned)_ Bug Hunter on booking overlap logic (Milestone 4)
+## Activity 2: Edge-case tests for listings and image uploads
 
-## Activity 3: _(planned)_ Test Writer for booking API tests (Milestone 4/7)
+- **Milestone:** 3 (Marketplace and listings)
+- **Code0 feature used:** Chat → Test Writer specialist (Normal mode, each file edit approved)
+- **Goal:** find behaviour in the listings and upload API that the 17 existing tests don't cover, and catch bugs before bookings are built on top of items.
+
+### Prompt
+```
+Use the Test Writer to find gaps in the API tests for the listings and image upload feature.
+
+Code under test:
+- server/src/controllers/item.controller.js
+- server/src/controllers/image.controller.js
+- server/src/validators/item.validators.js
+- server/src/validators/common.validators.js
+- server/src/services/image.service.js
+- server/src/middleware/upload.js
+- server/src/routes/item.routes.js, server/src/routes/image.routes.js
+
+Existing tests: server/tests/items.test.js (helpers in server/tests/helpers.js, in-memory MongoDB set up in server/tests/setup.js).
+
+Steps:
+1. Compare the code with the existing tests. List the behaviours and edge cases that are NOT tested yet, ranked by risk (e.g. upload limits, PATCH validation, invalid ObjectIds, pagination past the last page, min/max price edges, paused items in /mine vs browse, image ownership on PATCH).
+2. Write tests for the top 6-8 gaps in a new file, server/tests/items.edge.test.js, in the same style as items.test.js (vitest + supertest, the createUser/authHeader helpers).
+3. Run them with `npm test` from inside the server folder (the in-memory MongoDB binary is only found from there).
+4. Don't modify any file under server/src. If a test fails because the code is wrong, keep the test, mark it with `it.fails` or explain it, and report it as a bug with the file and line.
+
+Finish with: the gaps you found, the tests you added, the test run output, and any bugs you found.
+```
+
+- **Provider:** free OpenRouter model. Every file write and command was approved by hand; read-only commands one at a time, never "Allow always".
+
+### What Code0 found
+Code0 ranked the untested behaviour by risk:
+1. **Upload limits (high):** the 5 MB per-file cap, the maximum of 5 files per request, and an upload with no files.
+2. **Image ownership on PATCH (high):** ownership was only tested on create. An owner could try to attach *another user's* photo ids when editing a listing.
+3. **PATCH validation (medium):** an empty body, and an invalid ObjectId in `:id`.
+4. **Missing ids (medium):** GET and DELETE of a valid id that doesn't exist should return 404.
+5. **Price edges (medium):** 0 and 100001 rejected, 1 and 100000 accepted; `minPrice > maxPrice` rejected.
+6. **Pagination edges (medium):** page 0, limit 0 and 101, and a page past the last one.
+
+It correctly noted that the non-image upload and paused-items visibility were already covered, and didn't duplicate them. **It found no bugs in the application code:** all new tests passed against the existing implementation.
+
+### Verification
+Code0's tests went through **three drafts**, each reviewed against the source before allowing the write.
+
+**Draft 1 (rejected): 5 of 12 tests were broken or redundant.**
+| Problem | Why it mattered |
+|---|---|
+| `makePng` imported from `helpers.js`, which doesn't export it | The whole file would have crashed on import |
+| `.attach('images', ...files)` | Wrong use of the supertest API: only one file would be sent, so the 5-file limit was never tested |
+| Page past the last page expected **400** | Wrong expectation. An empty page with 200 is the intended design, since items can be deleted between page loads |
+| `await createUser().token` | Reads `.token` from a Promise, giving `undefined`. One test would pass by luck, another fail with 401 instead of 403 |
+| "Image ownership on PATCH" test | Actually tested a stranger editing (already covered), not the real gap |
+| "Fake image" and "paused items" tests | Duplicates of existing tests |
+
+**Draft 2 (rejected):** fixed all of the above and added the requested gaps (empty PATCH, missing ids, upload with no files, `minPrice > maxPrice`), but removed the `Item` import that the ownership test still used. It would have failed with `ReferenceError: Item is not defined`.
+
+**Draft 3 (accepted):** one-line import fix. Then:
+- Ran `npm test` independently: **49/49 pass** (34 existing + 15 new).
+- **Mutation check:** temporarily deleted the `assertImagesBelongTo` call in `updateItem`. Exactly the new PATCH ownership test failed (1 failed, 14 passed). With the code restored, all pass. This proves the test actually guards that rule rather than passing by accident.
+- Two inaccuracies in Code0's report: it called the total "17 existing + 15 new" (there were 34 existing tests), and it blamed a failed first run on `npm test` "not accepting file arguments". The real cause was its malformed `cd` path (`C:\Users\hp\OneDrive/Desktop/...`).
+
+### What I changed or rejected, and why
+- Rejected draft 1 and draft 2 with specific feedback, rather than accepting them and fixing the code afterwards, so the review stayed visible in the conversation.
+- Kept the "empty page past the end returns 200" behaviour and had the test assert it, instead of changing the API to match Code0's assumption.
+- Asked Code0 to keep its tests in a separate file (`items.edge.test.js`) and to leave `server/src` untouched, so its contribution is easy to identify and couldn't silently "fix" code to make tests pass.
+
+### Outcome
+- 15 new edge-case tests; suite grew from 34 to **49 passing tests**.
+- No application bugs found, which is a useful result in itself: the upload limits, ownership checks and validation behave as designed at their boundaries.
+- Commit: <!-- TODO: add hash after committing -->
+- Learned: AI-written tests need the same review as AI-written code. Plausible-looking tests can import things that don't exist, misuse the test library, or assert the wrong behaviour. A test that passes proves little until you've seen it fail against broken code.
+
+---
+
+## Activity 3: _(planned)_ Bug Hunter on booking overlap logic (Milestone 4)
 
 ## Activity 4: _(planned)_ PR Reviewer on the full branch before submission (Milestone 7)
