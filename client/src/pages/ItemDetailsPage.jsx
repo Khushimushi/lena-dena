@@ -122,8 +122,10 @@ export default function ItemDetailsPage() {
         ← Back to browsing
       </Link>
 
+      {/* Three blocks in reading order: photos and title, then the booking panel, then the
+          details. On wide screens the panel sits in a sticky right column beside both. */}
       <div className="details">
-        <div className="details__main">
+        <div className="details__lead">
           <Gallery item={item} />
 
           <div className="details__header">
@@ -140,7 +142,13 @@ export default function ItemDetailsPage() {
               {!item.isActive && <span className="badge badge--muted">Paused</span>}
             </div>
           </div>
+        </div>
 
+        <aside className="details__side">
+          {isOwner ? <OwnerActions item={item} onChange={setItem} /> : <BookingPanel item={item} />}
+        </aside>
+
+        <div className="details__more">
           <div className="card">
             <h2>About this item</h2>
             <p className="details__description">{item.description}</p>
@@ -158,10 +166,6 @@ export default function ItemDetailsPage() {
             </div>
           </div>
         </div>
-
-        <aside className="details__side">
-          {isOwner ? <OwnerActions item={item} onChange={setItem} /> : <BookingPanel item={item} />}
-        </aside>
       </div>
     </section>
   );

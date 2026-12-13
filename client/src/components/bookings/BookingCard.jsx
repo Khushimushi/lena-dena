@@ -15,7 +15,8 @@ function actionsFor(booking, view) {
   if (view === 'owner') {
     if (booking.status === 'pending') {
       return [
-        { status: 'accepted', label: 'Accept', className: 'btn--primary' },
+        // Accepting has side effects the owner can't undo, so it asks inline (see below).
+        { status: 'accepted', label: 'Accept', className: 'btn--primary', review: true },
         { status: 'rejected', label: 'Decline', className: 'btn--outline', confirm: 'Decline this request?' },
       ];
     }
@@ -43,6 +44,7 @@ export default function BookingCard({ booking, view, onChanged }) {
   const other = view === 'owner' ? booking.renter : booking.owner;
   const item = booking.item; // null if the listing was deleted later
   const [reviewing, setReviewing] = useState(false);
+  const [confirmingAccept, setConfirmingAccept] = useState(false);
   // Renters review completed rentals once, while the listing still exists.
   const canReview = view === 'renter' && booking.status === 'completed' && !booking.reviewed && item;
 
@@ -100,6 +102,31 @@ export default function BookingCard({ booking, view, onChanged }) {
         <Alert>{error}</Alert>
         {reviewing ? (
           <ReviewForm bookingId={booking._id} onDone={onChanged} onCancel={() => setReviewing(false)} />
+        ) : confirmingAccept ? (
+          <div className="confirm-box" role="group" aria-label="Confirm accepting this request">
+            <p>
+              Accept {firstName(other?.name ?? 'this renter')}&apos;s request for{' '}
+              {formatRange(booking.startDate, booking.endDate)} ({formatPrice(booking.totalPrice)})?
+            </p>
+            <ul>
+              <li>Your contact details will be shared with {firstName(other?.name ?? 'them')}.</li>
+              <li>Other pending requests for overlapping dates will be declined automatically.</li>
+            </ul>
+            <div className="booking-card__actions">
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                disabled={busy}
+                autoFocus
+                onClick={() => act({ status: 'accepted' })}
+              >
+                {busy ? 'Accepting...' : 'Yes, accept'}
+              </button>
+              <button type="button" className="btn btn--outline btn--sm" disabled={busy} onClick={() => setConfirmingAccept(false)}>
+                Back
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="booking-card__actions">
             {actionsFor(booking, view).map((action) => (
@@ -108,7 +135,7 @@ export default function BookingCard({ booking, view, onChanged }) {
                 type="button"
                 className={`btn btn--sm ${action.className}`}
                 disabled={busy}
-                onClick={() => act(action)}
+                onClick={() => (action.review ? setConfirmingAccept(true) : act(action))}
               >
                 {action.label}
               </button>

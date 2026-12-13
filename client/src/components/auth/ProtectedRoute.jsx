@@ -16,15 +16,16 @@ export function ProtectedRoute() {
 // The opposite: logged-in users don't need to see /login or /register.
 // This is also what moves the user on right after a successful login/register:
 // the moment `user` is set, this re-renders and redirects. It sends them back to
-// the page ProtectedRoute bounced them from, or to `defaultTo`.
+// the page they came from (including its query, e.g. the dates picked on an item
+// page), or to `defaultTo`.
 export function GuestRoute({ defaultTo = '/' }) {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) return <Spinner />;
   if (isAuthenticated) {
-    const destination = location.state?.from?.pathname || defaultTo;
-    return <Navigate to={destination} replace />;
+    const from = location.state?.from;
+    return <Navigate to={from ? { pathname: from.pathname, search: from.search } : defaultTo} replace />;
   }
   return <Outlet />;
 }

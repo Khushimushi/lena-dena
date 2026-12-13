@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fetchItems } from '../api/items';
 import { useLoader } from '../hooks/useLoader';
@@ -22,6 +23,7 @@ export default function BrowsePage() {
   const { categories, labelFor } = useCategories();
   const { isAuthenticated } = useAuth();
   const queryString = searchParams.toString();
+  const [filtersOpen, setFiltersOpen] = useState(false); // phone-only "Filters" panel
 
   // Refetch whenever the URL's query string changes (empty values are never in it).
   const { data, error, loading } = useLoader(queryString, () =>
@@ -59,6 +61,8 @@ export default function BrowsePage() {
         categories={categories}
         onApply={applyFilters}
         onReset={() => setSearchParams({})}
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen((o) => !o)}
       />
 
       <div className="results-header">
