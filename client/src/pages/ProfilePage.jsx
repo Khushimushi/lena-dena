@@ -1,14 +1,16 @@
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { updateProfile, changePassword } from '../api/auth';
 import { useForm } from '../hooks/useForm';
 import { formatMonthYear } from '../utils/format';
-import { validatePassword } from '../utils/validation';
+import { validatePassword, validateProfile } from '../utils/validation';
 import FormField from '../components/ui/FormField';
 import Alert from '../components/ui/Alert';
 import Avatar from '../components/ui/Avatar';
 
 function ProfileForm() {
   const { user, updateUser } = useAuth();
+  const navigate = useNavigate();
   const { values: form, errors, status, submitting: saving, handleChange, handleSubmit } = useForm({
     initialValues: {
       name: user.name || '',
@@ -17,8 +19,11 @@ function ProfileForm() {
       bio: user.bio || '',
       avatarUrl: user.avatarUrl || '',
     },
-    onSubmit: async (values) => updateUser(await updateProfile(values)),
-    successMessage: 'Profile saved.',
+    validate: validateProfile,
+    onSubmit: async (values) => {
+      updateUser(await updateProfile(values));
+      navigate('/'); // saved: back to browsing
+    },
   });
 
   return (
@@ -27,14 +32,32 @@ function ProfileForm() {
       <Alert type={status.type}>{status.message}</Alert>
       <FormField label="Full name" name="name" value={form.name} onChange={handleChange} error={errors.name} />
       <div className="form-row">
-        <FormField label="Phone" name="phone" value={form.phone} onChange={handleChange} error={errors.phone} />
-        <FormField label="City" name="city" value={form.city} onChange={handleChange} error={errors.city} />
+        <FormField
+          label="Phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          required
+          value={form.phone}
+          onChange={handleChange}
+          error={errors.phone}
+        />
+        <FormField
+          label="City"
+          name="city"
+          autoComplete="address-level2"
+          required
+          value={form.city}
+          onChange={handleChange}
+          error={errors.city}
+        />
       </div>
       <FormField
-        label="Avatar URL"
+        label="Profile photo link (optional)"
         name="avatarUrl"
         type="url"
         placeholder="https://..."
+        hint="A link to a picture of you, shown next to your name. Leave empty to show your initial."
         value={form.avatarUrl}
         onChange={handleChange}
         error={errors.avatarUrl}

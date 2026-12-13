@@ -96,6 +96,13 @@ export async function updateMe(req, res) {
   for (const field of EDITABLE_PROFILE_FIELDS) {
     if (req.body[field] !== undefined) req.user[field] = req.body[field];
   }
+  // Renters and owners contact each other by phone, in a city: a saved profile needs both.
+  const missing = {};
+  if (!req.user.phone) missing.phone = 'Phone is required';
+  if (!req.user.city) missing.city = 'City is required';
+  if (Object.keys(missing).length > 0) {
+    throw ApiError.badRequest('Please add your phone number and city', missing);
+  }
   await req.user.save();
   res.json({ success: true, data: { user: req.user } });
 }

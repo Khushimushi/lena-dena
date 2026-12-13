@@ -72,11 +72,39 @@ describe('Protected profile routes', () => {
     const res = await api()
       .patch('/api/auth/me')
       .set(authHeader(token))
-      .send({ city: 'Pune', bio: 'Photographer', role: 'admin', email: 'hijack@example.com' });
+      .send({ phone: '98765 43210', city: 'Pune', bio: 'Photographer', role: 'admin', email: 'hijack@example.com' });
 
     expect(res.status).toBe(200);
-    expect(res.body.data.user).toMatchObject({ city: 'Pune', bio: 'Photographer', role: 'user' });
+    expect(res.body.data.user).toMatchObject({ phone: '98765 43210', city: 'Pune', bio: 'Photographer', role: 'user' });
     expect(res.body.data.user.email).not.toBe('hijack@example.com');
+  });
+
+  it('PATCH /me requires a phone and city', async () => {
+    const { token } = await createUser();
+    const patch = (body) => api().patch('/api/auth/me').set(authHeader(token)).send(body);
+
+    // A profile without them can't be saved, even when the request leaves them out.
+    const missing = await patch({ bio: 'Hi' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.details).toMatchObject({ phone: 'Phone is required', city: 'City is required' });
+
+    const blank = await patch({ phone: '  ', city: '' });
+    expect(blank.status).toBe(400);
+    expect(Object.keys(blank.body.details)).toEqual(expect.arrayContaining(['phone', 'city']));
+
+    for (const phone of ['12345', '98765abc10', '98+76543210', '1234567890123456']) {
+      const bad = await patch({ phone, city: 'Pune' });
+      expect(bad.status, phone).toBe(400);
+      expect(bad.body.details.phone, phone).toBeTruthy();
+    }
+
+    const ok = await patch({ phone: '+91 98765-43210', city: 'Pune' });
+    expect(ok.status).toBe(200);
+
+    // Once saved, other fields can be changed on their own.
+    const later = await patch({ bio: 'Photographer' });
+    expect(later.status).toBe(200);
+    expect(later.body.data.user).toMatchObject({ phone: '+91 98765-43210', city: 'Pune', bio: 'Photographer' });
   });
 
   it('PATCH /me/password checks the current password, then allows login with the new one', async () => {

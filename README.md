@@ -8,7 +8,7 @@
 
 | Area | What you can do |
 |---|---|
-| **Accounts** | Sign up with Google (verified emails only), log in with Google or email and password, edit your profile |
+| **Accounts** | Sign up with Google (verified emails only), log in with Google or email and password, edit your profile (phone and city required) |
 | **Listings** | List an item with up to 5 photos; edit, pause or delete it |
 | **Browse** | Search by keyword and city, pick a category, filter by price, sort (newest, price, top rated), paginate |
 | **Bookings** | Pick dates on an availability calendar, see the total, send a request; the owner accepts or declines; cancel; mark as returned |
@@ -253,11 +253,11 @@ Four tasks, each documented in full in the [log book](https://github.com/Khushim
 npm test --prefix server
 ```
 
-**110 API tests in 9 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
+**111 API tests in 9 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
 
 | File | Tests | Covers |
 |---|---|---|
-| `auth.test.js` | 15 | password hashing, no sign-up route, login, validation, protected routes, token revocation, byte-length passwords, rate limits |
+| `auth.test.js` | 16 | password hashing, no sign-up route, login, validation, required phone and city, protected routes, token revocation, byte-length passwords, rate limits |
 | `google.test.js` | 11 | Google sign-up, returning users, account linking, simultaneous first sign-in, rejected tokens, Google-only accounts |
 | `items.test.js` | 17 | uploads, CRUD, ownership, search, filters, sorting, pagination, paused listings |
 | `items.edge.test.js` | 15 | upload limits, PATCH ownership, price and pagination edges *(written with Code0)* |

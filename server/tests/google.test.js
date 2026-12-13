@@ -138,7 +138,7 @@ describe('Google-only accounts', () => {
   it('can still edit their profile (no password needed to save)', async () => {
     const { token } = (await signIn()).body.data;
 
-    const res = await api().patch('/api/auth/me').set(authHeader(token)).send({ city: 'Pune' });
+    const res = await api().patch('/api/auth/me').set(authHeader(token)).send({ phone: '9876543210', city: 'Pune' });
     expect(res.status).toBe(200);
     expect(res.body.data.user.city).toBe('Pune');
   });
