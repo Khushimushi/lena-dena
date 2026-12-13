@@ -24,10 +24,9 @@ const suppliedPassword = (label) => z.string().min(1, `${label} is required`).ma
 
 const optionalText = (max) => z.string().trim().max(max).optional();
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(60),
-  email,
-  password,
+// The ID token Google's button gives the browser (a JWT, typically ~1 KB).
+export const googleSchema = z.object({
+  credential: z.string().min(1, 'Google credential is required').max(4096),
 });
 
 export const loginSchema = z.object({

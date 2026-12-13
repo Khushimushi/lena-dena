@@ -132,7 +132,15 @@ export default function ProfilePage() {
 
       <div className="profile-grid">
         <ProfileForm />
-        <PasswordForm />
+        {/* Accounts created with Google have no password to change. */}
+        {user.hasPassword === false ? (
+          <div className="card">
+            <h2>Sign-in</h2>
+            <p className="text-muted">You sign in with your Google account ({user.email}), so there&apos;s no password to manage here.</p>
+          </div>
+        ) : (
+          <PasswordForm />
+        )}
       </div>
     </section>
   );

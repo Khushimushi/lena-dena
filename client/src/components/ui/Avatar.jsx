@@ -3,7 +3,7 @@
 export default function Avatar({ user, size = 'sm' }) {
   return (
     <span className={`avatar avatar--${size}`}>
-      {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : (user?.name?.charAt(0) ?? '?').toUpperCase()}
+      {user?.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" /> : (user?.name?.charAt(0) ?? '?').toUpperCase()}
     </span>
   );
 }

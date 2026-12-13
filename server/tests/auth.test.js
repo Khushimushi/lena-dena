@@ -3,50 +3,26 @@ import jwt from 'jsonwebtoken';
 import { User } from '../src/models/User.js';
 import { api, authHeader, createUser } from './helpers.js';
 
-describe('POST /api/auth/register', () => {
-  it('creates a user, hashes the password and returns a token', async () => {
-    const res = await api()
-      .post('/api/auth/register')
-      .send({ name: 'Asha Rao', email: 'Asha@Example.com', password: 'secret123' });
+describe('Accounts', () => {
+  it('stores passwords as bcrypt hashes and never returns them', async () => {
+    const { user, token, password } = await createUser({ email: 'Asha@Example.com' });
+    expect(user.email).toBe('asha@example.com');
+    expect(user.password).toBeUndefined();
 
-    expect(res.status).toBe(201);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.token).toEqual(expect.any(String));
-    expect(res.body.data.user).toMatchObject({ name: 'Asha Rao', email: 'asha@example.com', role: 'user' });
-    expect(res.body.data.user.password).toBeUndefined();
-
-    // Database check: stored password is a bcrypt hash, not the plain text.
     const stored = await User.findOne({ email: 'asha@example.com' }).select('+password');
-    expect(stored.password).not.toBe('secret123');
+    expect(stored.password).not.toBe(password);
     expect(stored.password).toMatch(/^\$2[aby]\$/);
+
+    const me = await api().get('/api/auth/me').set(authHeader(token));
+    expect(me.body.data.user.password).toBeUndefined();
   });
 
-  it('rejects invalid input with per-field messages', async () => {
+  it('has no email + password sign-up route: accounts are created through Google only', async () => {
     const res = await api()
       .post('/api/auth/register')
-      .send({ name: 'A', email: 'not-an-email', password: 'short' });
-
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe('Validation failed');
-    expect(Object.keys(res.body.details)).toEqual(expect.arrayContaining(['name', 'email', 'password']));
-  });
-
-  it('rejects a duplicate email with 409', async () => {
-    await createUser({ email: 'dup@example.com' });
-    const res = await api()
-      .post('/api/auth/register')
-      .send({ name: 'Someone', email: 'DUP@example.com', password: 'password123' });
-
-    expect(res.status).toBe(409);
-  });
-
-  it('ignores attempts to self-assign the admin role', async () => {
-    const res = await api()
-      .post('/api/auth/register')
-      .send({ name: 'Sneaky', email: 'sneaky@example.com', password: 'password123', role: 'admin' });
-
-    expect(res.status).toBe(201);
-    expect(res.body.data.user.role).toBe('user');
+      .send({ name: 'Asha Rao', email: 'made-up-address@gmail.com', password: 'secret123' });
+    expect(res.status).toBe(404);
+    expect(await User.countDocuments()).toBe(0);
   });
 });
 
@@ -141,13 +117,15 @@ describe('Security fixes from the Code0 review', () => {
   });
 
   it('MEDIUM-3: rejects passwords over 72 bytes even if under 72 characters', async () => {
+    const { token, password } = await createUser();
     const res = await api()
-      .post('/api/auth/register')
+      .patch('/api/auth/me/password')
+      .set(authHeader(token))
       // 42 characters but 82 UTF-8 bytes ('é' is 2 bytes). Code0's exact example ('é' x 72)
       // is already blocked by the "must contain a letter/number" rules, so mix in ASCII.
-      .send({ name: 'Unicode', email: 'uni@example.com', password: `a1${'é'.repeat(40)}` });
+      .send({ currentPassword: password, newPassword: `a1${'é'.repeat(40)}` });
     expect(res.status).toBe(400);
-    expect(res.body.details.password).toMatch(/72 bytes/);
+    expect(res.body.details.newPassword).toMatch(/72 bytes/);
   });
 
   it('MEDIUM-3: caps the login password length', async () => {

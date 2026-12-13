@@ -1,7 +1,8 @@
 import api from './axios';
 
-export async function registerUser(payload) {
-  const { data } = await api.post('/auth/register', payload);
+// `credential` is the signed ID token from Google's sign-in button.
+export async function googleSignIn(credential) {
+  const { data } = await api.post('/auth/google', { credential });
   return data.data; // { user, token }
 }
 

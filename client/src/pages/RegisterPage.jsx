@@ -1,20 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
-import { useForm } from '../hooks/useForm';
-import { validateRegister } from '../utils/validation';
-import FormField from '../components/ui/FormField';
-import Alert from '../components/ui/Alert';
+import { ShieldCheck } from 'lucide-react';
+import GoogleSignIn from '../components/auth/GoogleSignIn';
 
+// New accounts are created with Google only, so every member's email address is one
+// Google has verified (no made-up addresses). On success <GuestRoute> redirects.
 export default function RegisterPage() {
-  const { register } = useAuth();
   const location = useLocation();
-
-  const { values: form, errors, status, submitting, handleChange, handleSubmit } = useForm({
-    initialValues: { name: '', email: '', password: '', confirmPassword: '' },
-    validate: validateRegister,
-    // confirmPassword stays in the browser. On success <GuestRoute> redirects (see App.jsx).
-    onSubmit: ({ name, email, password }) => register({ name, email, password }),
-  });
 
   return (
     <section className="auth-page">
@@ -22,48 +13,16 @@ export default function RegisterPage() {
         <h1>Create your account</h1>
         <p className="text-muted">One account to rent items and list your own.</p>
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
-          <Alert type={status.type}>{status.message}</Alert>
-          <FormField
-            label="Full name"
-            name="name"
-            autoComplete="name"
-            value={form.name}
-            onChange={handleChange}
-            error={errors.name}
-          />
-          <FormField
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={handleChange}
-            error={errors.email}
-          />
-          <FormField
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={handleChange}
-            error={errors.password}
-            hint="At least 8 characters, with a letter and a number"
-          />
-          <FormField
-            label="Confirm password"
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            value={form.confirmPassword}
-            onChange={handleChange}
-            error={errors.confirmPassword}
-          />
-          <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
-            {submitting ? 'Creating account...' : 'Sign up'}
-          </button>
-        </form>
+        <div className="auth-card__body">
+          <GoogleSignIn text="signup_with" />
+          <p className="auth-note">
+            <ShieldCheck size={18} strokeWidth={2} aria-hidden="true" />
+            <span>
+              We use your Google account so every member has a verified email. We only receive your name, email
+              address and profile photo, never your Google password.
+            </span>
+          </p>
+        </div>
 
         <p className="auth-card__footer">
           Already have an account?{' '}

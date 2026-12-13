@@ -23,12 +23,25 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, 'Email is not valid'],
     },
+    // Accounts created with Google have no password; everyone else needs one.
     password: {
       type: String,
-      required: [true, 'Password is required'],
+      required: [
+        // hasPassword states directly whether this account uses a password.
+        function passwordRequired() {
+          return this.hasPassword !== false;
+        },
+        'Password is required',
+      ],
       minlength: [8, 'Password must be at least 8 characters'],
       select: false, // never returned by queries unless explicitly requested
     },
+    // Set when the account signs in with Google (the token's `sub`). Sparse, so the
+    // unique index ignores the many accounts that don't have one.
+    googleId: { type: String, unique: true, sparse: true, select: false },
+    // Lets the profile page hide "Change password" for Google-only accounts
+    // (the password itself is never sent to the client).
+    hasPassword: { type: Boolean, default: true },
     role: {
       type: String,
       enum: ['user', 'admin'],
@@ -59,6 +72,6 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 };
 
 // Strip private fields whenever a user is converted to JSON (e.g. res.json(user)).
-userSchema.set('toJSON', hideFields('password', 'tokenVersion'));
+userSchema.set('toJSON', hideFields('password', 'tokenVersion', 'googleId'));
 
 export const User = mongoose.model('User', userSchema);

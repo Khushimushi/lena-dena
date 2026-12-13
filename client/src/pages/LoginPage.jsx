@@ -4,6 +4,7 @@ import { useForm } from '../hooks/useForm';
 import { validateLogin } from '../utils/validation';
 import FormField from '../components/ui/FormField';
 import Alert from '../components/ui/Alert';
+import GoogleSignIn from '../components/auth/GoogleSignIn';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -22,6 +23,11 @@ export default function LoginPage() {
       <div className="card auth-card">
         <h1>Welcome back</h1>
         <p className="text-muted">Log in to rent or lend items.</p>
+
+        <GoogleSignIn text="continue_with" />
+        <p className="auth-divider">
+          <span>or log in with email</span>
+        </p>
 
         <form className="form" onSubmit={handleSubmit} noValidate>
           <Alert type={status.type}>{status.message}</Alert>

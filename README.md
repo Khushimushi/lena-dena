@@ -8,7 +8,7 @@
 
 | Area | What you can do |
 |---|---|
-| **Accounts** | Register, log in, edit your profile, change your password |
+| **Accounts** | Sign up with Google (verified emails only), log in with Google or email and password, edit your profile |
 | **Listings** | List an item with up to 5 photos; edit, pause or delete it |
 | **Browse** | Search by keyword and city, pick a category, filter by price, sort (newest, price, top rated), paginate |
 | **Bookings** | Pick dates on an availability calendar, see the total, send a request; the owner accepts or declines; cancel; mark as returned |
@@ -18,6 +18,9 @@
 | **Responsive UI** | Works on phones and desktops; sky-blue and white theme built on a single hue |
 
 ### Authentication
+- **Sign-up is through Google only**, so every new account has an email address Google has verified; nobody can register a made-up address. The browser gets a signed ID token from Google's button and the API verifies it with Google's library (signature, expiry, issuer and that it was issued for this app's client ID) and also requires Google's `email_verified` flag. There is no email + password sign-up route
+- The first Google sign-in creates the account (name, email and photo from Google; no password). Returning users are matched by their Google account id, so changing their Gmail address doesn't lock them out. An existing email + password account with the same address is linked instead of duplicated
+- Existing accounts can still log in with email and password (e.g. the demo accounts); Google-only accounts get the same "incorrect email or password" message there and see no "Change password" form
 - Passwords hashed with bcrypt; stateless JWT auth (`Authorization: Bearer`, 7-day expiry) on protected API routes and protected React routes. After login you return to the page you were trying to open
 - Validation with zod on the server, mirrored on the client for instant feedback
 - **Hardened after a Code0 security review** (see [CODE0_LOG.md](CODE0_LOG.md)):
@@ -77,7 +80,7 @@
 | Frontend | React 19, Vite, React Router 7, Axios, plain CSS with design tokens, lucide-react icons, Plus Jakarta Sans (self-hosted with Fontsource) |
 | Backend | Node.js 20+, Express 5 |
 | Database | MongoDB Atlas with Mongoose (transactions, aggregation, TTL index) |
-| Auth & validation | JWT, bcryptjs, zod, express-rate-limit |
+| Auth & validation | Google Identity Services + google-auth-library (sign-up and sign-in), JWT, bcryptjs, zod, express-rate-limit |
 | Uploads | multer (memory storage), sharp |
 | Testing | Vitest, Supertest, mongodb-memory-server (in-memory replica set) |
 | Tooling | oxlint, concurrently |
@@ -176,6 +179,17 @@ cp server/.env.example server/.env.development
 ```
 Set `MONGO_URI` and `JWT_SECRET` (at least 32 characters) in `server/.env.development`. `npm run dev` loads that file; `npm start` loads `server/.env.production` if it exists (on a host such as Render, set the variables in its dashboard instead).
 
+### Google sign-in
+Sign-up needs a Google OAuth client ID (free). Without one the app still runs and email + password login works, but the Google button shows "not set up".
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project.
+2. Open **Google Auth Platform**. Under **Branding**, enter the app name and support email. Under **Audience**, choose **External** and click **Publish app**; while it's in "Testing", only listed test users can sign in. The app only asks for name, email and photo, which need no Google review.
+3. Under **Clients**, create a client of type **Web application**. Add these **Authorized JavaScript origins**: `http://localhost`, `http://localhost:5173` and your deployed frontend URL (e.g. `https://lena-dena-ten.vercel.app`). No redirect URIs are needed.
+4. Put the client ID (it ends in `.apps.googleusercontent.com`) in two places. It's public, not a secret:
+   - `GOOGLE_CLIENT_ID` in `server/.env.development` (the API checks tokens were issued for it)
+   - `VITE_GOOGLE_CLIENT_ID` in `client/.env.development.local` (copy `client/.env.example`)
+
+   In production, set the same value as `GOOGLE_CLIENT_ID` on Render and `VITE_GOOGLE_CLIENT_ID` on Vercel, then redeploy the frontend (Vite builds the value into the bundle).
+
 ### Run
 ```bash
 npm run dev
@@ -239,11 +253,12 @@ Four tasks, each documented in full in the [log book](https://github.com/Khushim
 npm test --prefix server
 ```
 
-**101 API tests in 8 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
+**110 API tests in 9 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
 
 | File | Tests | Covers |
 |---|---|---|
-| `auth.test.js` | 17 | register/login, validation, protected routes, token revocation, byte-length passwords, rate limits |
+| `auth.test.js` | 15 | password hashing, no sign-up route, login, validation, protected routes, token revocation, byte-length passwords, rate limits |
+| `google.test.js` | 11 | Google sign-up, returning users, account linking, simultaneous first sign-in, rejected tokens, Google-only accounts |
 | `items.test.js` | 17 | uploads, CRUD, ownership, search, filters, sorting, pagination, paused listings |
 | `items.edge.test.js` | 15 | upload limits, PATCH ownership, price and pagination edges *(written with Code0)* |
 | `bookings.test.js` | 17 | pricing, date validation, overlaps, transitions, **simultaneous accepts**, privacy, delete protection |
@@ -262,7 +277,9 @@ Frontend checks: `npm run lint --prefix client` (oxlint) and `npm run build --pr
 
 ## Known limitations
 - **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
-- **Registration reveals existing emails** (409 response). Avoiding that properly needs an email-verification flow, which is out of scope. Mitigated by the IP rate limit.
+- **Sign-up requires a Google account.** People without one can't join; supporting them would need an email-verification flow (sending codes or links), which is out of scope.
+- Accounts created with email and password **before** Google sign-up was added (e.g. the demo accounts) were never email-verified. If someone later signs in with Google using the same address, the accounts are linked and the old password keeps working.
+- The Google sign-in itself is covered by tests with Google's token check replaced by a stand-in (it needs Google's servers and a real account); the real check is Google's own library.
 - **No refresh tokens:** sessions end after 7 days.
 - Rate-limit counters are in memory: they reset on restart and aren't shared between server instances.
 - **Photos are stored in MongoDB** (~100–200 KB each after compression), not object storage. That keeps setup to one service and survives redeploys on hosts with temporary disks, but Atlas's free tier (512 MB) limits it to a few thousand photos. Moving to S3/Cloudinary only changes `image.controller.js` and `imageUrl()`.

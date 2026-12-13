@@ -26,3 +26,6 @@ services:
       # Your Vercel URL, e.g. https://lena-dena.vercel.app (no trailing slash).
       - key: CLIENT_ORIGIN
         sync: false
+      # Google OAuth client ID (same value as VITE_GOOGLE_CLIENT_ID on Vercel).
+      - key: GOOGLE_CLIENT_ID
+        sync: false

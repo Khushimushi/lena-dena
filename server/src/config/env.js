@@ -28,6 +28,9 @@ export const env = {
   mongoUri: process.env.MONGO_URI,
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  // OAuth client ID from Google Cloud Console. Optional so the API and tests run
+  // without it; POST /api/auth/google answers 503 until it's set.
+  googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   // Comma-separated list of frontend origins allowed to call the API.
   // Browsers send the Origin header without a trailing slash, so strip any that were
   // pasted in ("https://x.vercel.app/" would otherwise silently fail every CORS check).
