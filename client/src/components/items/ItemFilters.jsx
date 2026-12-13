@@ -81,18 +81,18 @@ export function FilterPanel({ filters, onApply, onReset }) {
             ))}
           </select>
         </label>
+        <div className="filter-panel__actions">
+          {hasFilters && (
+            <button type="button" className="link-button" onClick={onReset}>
+              Clear all
+            </button>
+          )}
+          <button type="submit" className="btn btn--primary">
+            Apply
+          </button>
+        </div>
       </div>
       {error && <p className="text-error filters__error">{error}</p>}
-      <div className="filter-panel__actions">
-        {hasFilters && (
-          <button type="button" className="link-button" onClick={onReset}>
-            Clear all
-          </button>
-        )}
-        <button type="submit" className="btn btn--primary">
-          Apply price
-        </button>
-      </div>
     </form>
   );
 }

@@ -279,13 +279,20 @@ svg { flex-shrink: 0; }
 }
 
 .filter-panel { display: flex; flex-direction: column; gap: 0.75rem; padding: 1.25rem; margin: -0.5rem 0 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); animation: pop-in 0.18s var(--ease-out); }
-.filter-panel__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+/* Fields and the Apply button share one row; the button lines up with the inputs. */
+.filter-panel__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 1rem; align-items: end; }
 .filter-panel select, .filter-panel input {
   font: inherit; min-height: 48px; padding: 0.6rem 0.8rem; border: 1px solid var(--line-input); border-radius: var(--radius-sm); background: var(--white); color: var(--ink); min-width: 0;
 }
 .filter-panel__actions { display: flex; justify-content: flex-end; align-items: center; gap: 1.25rem; }
+.filter-panel__actions .btn { min-height: 48px; padding-inline: 1.75rem; }
 .filters__error { margin: 0; font-size: 0.9rem; }
-@media (max-width: 600px) { .filter-panel__row { grid-template-columns: 1fr 1fr; } .filter-panel__row > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 720px) {
+  .filter-panel__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-panel__row > :nth-child(3), .filter-panel__actions { grid-column: 1 / -1; }
+  .filter-panel__actions { justify-content: space-between; }
+  .filter-panel__actions .btn { margin-left: auto; }
+}
 
 .results-header { min-height: 1.75rem; margin-bottom: 0.75rem; font-size: 0.93rem; }
 .results-header p { margin: 0; }
