@@ -123,7 +123,7 @@ export default function ItemDetailsPage() {
 
       <div className="details">
         <div className="details__main">
-          <Gallery key={item._id} item={item} />
+          <Gallery key={`gallery-${item._id}`} item={item} />
 
           <div className="details__header">
             <span className="item-card__category">{labelFor(item.category)}</span>
@@ -145,8 +145,8 @@ export default function ItemDetailsPage() {
             <p className="details__description">{item.description}</p>
           </div>
 
-          {/* key: start fresh (page 1) when navigating to another item */}
-          <ItemReviews key={item._id} itemId={item._id} />
+          {/* keys: start fresh (first photo, page 1) on another item; siblings need different keys */}
+          <ItemReviews key={`reviews-${item._id}`} itemId={item._id} />
 
           <div className="card owner-card">
             <Avatar user={item.owner} size="md" />
