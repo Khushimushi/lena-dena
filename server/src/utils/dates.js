@@ -32,6 +32,15 @@ export function addDays(date, days) {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
+const dayMonth = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+// "14 Dec – 16 Dec", or "14 Dec" for a one-day rental (for notification text)
+export function formatDateRange(start, end) {
+  const a = dayMonth.format(start);
+  const b = dayMonth.format(end);
+  return a === b ? a : `${a} – ${b}`;
+}
+
 export function daysInclusive(start, end) {
   return Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
 }

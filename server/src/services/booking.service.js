@@ -3,6 +3,7 @@ import { Booking } from '../models/Booking.js';
 import { Item } from '../models/Item.js';
 import { ApiError } from '../utils/ApiError.js';
 import { daysInclusive, todayDateOnly } from '../utils/dates.js';
+import { notify } from './notification.service.js';
 
 // Two date ranges (inclusive) overlap when each starts on/before the other ends.
 // 14-16 Dec and 16-18 Dec overlap (both want the 16th).
@@ -63,6 +64,7 @@ export async function createBookingRequest({ itemId, startDate, endDate, message
       ],
       { session }
     );
+    await notify(session, [{ type: 'booking_requested', to: item.owner, booking, actor: renter }]);
     return booking;
   });
 }
@@ -123,24 +125,45 @@ export async function changeBookingStatus(bookingId, user, nextStatus, note) {
       if (clash) throw ApiError.conflict('These dates overlap a booking you already accepted');
 
       // Other renters' requests for the same dates can no longer be honoured.
+      // Find them first so each renter can be told why.
+      const overlapping = await Booking.find({
+        _id: { $ne: booking._id },
+        item: booking.item,
+        status: 'pending',
+        ...overlapFilter(booking.startDate, booking.endDate),
+      })
+        .select('renter item itemTitle startDate endDate')
+        .session(session);
       await Booking.updateMany(
-        {
-          _id: { $ne: booking._id },
-          item: booking.item,
-          status: 'pending',
-          ...overlapFilter(booking.startDate, booking.endDate),
-        },
+        { _id: { $in: overlapping.map((b) => b._id) } },
         {
           $set: { status: 'rejected' },
           $push: { statusHistory: { status: 'rejected', note: 'These dates were booked by another renter', at: new Date() } },
         },
         { session }
       );
+      // No actor: the system declined these, not the owner personally.
+      await notify(
+        session,
+        overlapping.map((b) => ({ type: 'booking_rejected', to: b.renter, booking: b }))
+      );
     }
 
     booking.status = nextStatus;
     booking.statusHistory.push({ status: nextStatus, by: user._id, note });
     await booking.save({ session });
+
+    // Tell the other party. Saved in this transaction: no notification for a change that rolled back.
+    const otherParty = isOwner ? booking.renter : booking.owner;
+    await notify(session, [
+      {
+        type: `booking_${nextStatus}`,
+        to: otherParty,
+        booking,
+        actor: user,
+        toOwner: !isOwner,
+      },
+    ]);
     return booking;
   });
 }

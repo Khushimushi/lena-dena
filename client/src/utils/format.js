@@ -18,6 +18,22 @@ export function formatMonthYear(value) {
   return new Date(value).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 }
 
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+const UNITS = [
+  ['day', 86_400],
+  ['hour', 3_600],
+  ['minute', 60],
+];
+
+// "just now", "5 minutes ago", "yesterday", older than a week -> "13 Dec 2026"
+export function timeAgo(value, now = Date.now()) {
+  const seconds = Math.round((new Date(value).getTime() - now) / 1000); // negative = past
+  if (Math.abs(seconds) < 60) return 'just now';
+  if (Math.abs(seconds) >= 7 * 86_400) return formatDate(value);
+  const [unit, size] = UNITS.find(([, s]) => Math.abs(seconds) >= s);
+  return relative.format(Math.round(seconds / size), unit);
+}
+
 export const CONDITION_LABELS = {
   new: 'New',
   'like-new': 'Like new',

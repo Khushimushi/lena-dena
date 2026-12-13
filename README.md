@@ -129,7 +129,14 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 - Item pages show the average, the count and the reviews (newest first, "show more" paging); browse cards show the rating, and "Top rated" sorting uses it
 - The star picker is built on radio buttons, so it works with the keyboard and screen readers
 - **Consistent ratings:** saving the review, marking the booking reviewed and updating the item's average happen in one transaction. The average is updated by MongoDB itself in one atomic update (`newAvg = (avg × count + rating) / (count + 1)`), so simultaneous reviews can't overwrite each other. A unique index on `booking` is the final guard against double reviews (tested with two simultaneous submissions)
-- Demo data includes 9 reviewed past rentals Counts and sums are computed by MongoDB aggregation pipelines (`$group` + `$cond`), not by loading every booking into Node, and every query is scoped to the logged-in user
+- Demo data includes 9 reviewed past rentals
+
+### In-app notifications
+- A bell in the navbar with an unread badge, plus a dropdown of the latest 20; click one to jump to the right page (it's marked read), or "Mark all as read"
+- Sent for: new booking request (to the owner); accepted, declined, or **auto-declined because the dates were taken** (to the renter); cancelled (to the other side); marked returned, with a nudge to leave a review (to the renter); new review (to the owner)
+- **Saved in the same transaction as the change they describe**, so a change that fails and rolls back never leaves a notification behind
+- The badge checks `GET /api/notifications/unread-count` (one indexed count) every 30 s, **only while the tab is visible**, and again when you return to the tab or change page
+- A MongoDB TTL index deletes notifications automatically after 90 days Counts and sums are computed by MongoDB aggregation pipelines (`$group` + `$cond`), not by loading every booking into Node, and every query is scoped to the logged-in user
 
 ## Known limitations
 - **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
@@ -144,6 +151,7 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 - Bookings aren't completed automatically: the owner marks an item returned. Accepted bookings whose dates have passed stay "accepted" until then.
 - Pending requests aren't expired automatically if the owner never responds (the renter can cancel them).
 - Reviews can't be edited or deleted after posting, and owners can't review renters (one-way reviews only).
+- **Notifications use polling, not push:** a new notification can take up to 30 seconds to appear. WebSockets or Server-Sent Events would make it instant, but free hosting tiers sleep idle servers and drop long-lived connections, so polling is the more reliable choice here. There are no email notifications.
 
 ## API reference
 
@@ -173,6 +181,10 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 | GET | `/api/dashboard` | ✔ | Stats, per-listing booking counts/earnings, and action lists for the current user |
 | POST | `/api/reviews` | renter | `{ bookingId, rating: 1-5, comment? }`, for a completed rental, once |
 | GET | `/api/items/:id/reviews` | – | `page, limit` → `{ reviews, summary: { average, count }, pagination }` |
+| GET | `/api/notifications` | ✔ | Latest 20 → `{ notifications, unread }` |
+| GET | `/api/notifications/unread-count` | ✔ | `{ unread }` (polled by the navbar) |
+| PATCH | `/api/notifications/:id/read` | ✔ | Mark one read (own notifications only) |
+| PATCH | `/api/notifications/read-all` | ✔ | Mark all read |
 
 ## API response format
 

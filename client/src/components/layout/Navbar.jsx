@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -25,6 +26,7 @@ export default function Navbar() {
               <NavLink to="/dashboard">Dashboard</NavLink>
               <NavLink to="/bookings">Bookings</NavLink>
               <NavLink to="/items/new">List an item</NavLink>
+              <NotificationBell />
               <NavLink to="/profile" className="navbar__user">
                 <span className="avatar avatar--sm">
                   {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.name.charAt(0).toUpperCase()}

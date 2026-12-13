@@ -311,3 +311,19 @@ img { max-width: 100%; display: block; }
 .review__date { font-size: 0.8rem; }
 .review__stars { margin-left: auto; }
 .review__comment { margin: 0.4rem 0 0; white-space: pre-line; }
+/* ---------- Notification bell ---------- */
+.bell { position: relative; }
+.bell__button { position: relative; border: none; background: none; font-size: 1.15rem; line-height: 1; padding: 0.35rem; border-radius: 8px; cursor: pointer; }
+.bell__button:hover { background: var(--color-bg); }
+.bell__badge { position: absolute; top: -2px; right: -4px; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--color-error); color: #fff; font-size: 0.68rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+.bell__panel { position: absolute; right: 0; top: calc(100% + 0.5rem); width: min(360px, 92vw); max-height: 70vh; overflow-y: auto; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: 0 10px 30px rgb(0 0 0 / 0.12); z-index: 50; }
+.bell__head { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-border); position: sticky; top: 0; background: var(--color-surface); }
+.bell__empty { padding: 1.25rem 1rem; margin: 0; font-size: 0.9rem; }
+.bell__list { list-style: none; margin: 0; padding: 0; }
+.bell__item { display: flex; flex-direction: column; gap: 0.2rem; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--color-border); background: none; padding: 0.7rem 1rem 0.7rem 1.4rem; font: inherit; font-size: 0.9rem; color: var(--color-text); cursor: pointer; position: relative; }
+.bell__item:hover { background: var(--color-bg); }
+.bell__item.is-unread { background: #f0fdfa; font-weight: 600; }
+.bell__item.is-unread::before { content: ''; position: absolute; left: 0.55rem; top: 1.05rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--color-primary); }
+.bell__time { font-size: 0.78rem; color: var(--color-muted); font-weight: 400; }
+.link-button { border: none; background: none; padding: 0; font: inherit; font-size: 0.85rem; color: var(--color-primary); cursor: pointer; }
+.link-button:hover { text-decoration: underline; }

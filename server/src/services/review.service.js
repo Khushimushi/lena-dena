@@ -3,6 +3,7 @@ import { Booking } from '../models/Booking.js';
 import { Item } from '../models/Item.js';
 import { Review } from '../models/Review.js';
 import { ApiError } from '../utils/ApiError.js';
+import { notify } from './notification.service.js';
 
 // Saves a review and updates the item's rating together, in one transaction:
 // either both happen or neither does, so the average can't drift from the reviews.
@@ -49,6 +50,7 @@ export async function createReview({ bookingId, rating, comment }, user) {
       [{ booking: booking._id, item: booking.item, reviewer: user._id, owner: booking.owner, rating, comment }],
       { session }
     );
+    await notify(session, [{ type: 'review_received', to: booking.owner, booking, actor: user, rating }]);
     return review;
   });
 }
