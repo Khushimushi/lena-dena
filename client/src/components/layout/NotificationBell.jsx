@@ -7,6 +7,7 @@ import {
   markNotificationRead,
 } from '../../api/notifications';
 import { timeAgo } from '../../utils/format';
+import { Bell } from 'lucide-react';
 
 const POLL_MS = 30_000;
 
@@ -122,7 +123,7 @@ export default function NotificationBell() {
         aria-expanded={open}
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
       >
-        <span aria-hidden="true">🔔</span>
+        <Bell size={18} strokeWidth={2} aria-hidden="true" />
         {unread > 0 && <span className="bell__badge">{unread > 9 ? '9+' : unread}</span>}
       </button>
 

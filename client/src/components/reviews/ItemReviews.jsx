@@ -38,7 +38,7 @@ export default function ItemReviews({ itemId }) {
   if (!summary) return null;
 
   return (
-    <div className="card reviews">
+    <section id="reviews" className="details__section reviews">
       <div className="reviews__head">
         <h2>Reviews</h2>
         {summary.count > 0 && (
@@ -77,6 +77,6 @@ export default function ItemReviews({ itemId }) {
           {loading ? 'Loading...' : `Show more reviews (${total - reviews.length})`}
         </button>
       )}
-    </div>
+    </section>
   );
 }

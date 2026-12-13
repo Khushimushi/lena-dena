@@ -1,17 +1,16 @@
 import { useState } from 'react';
+import { Star } from 'lucide-react';
 
 const STARS = [1, 2, 3, 4, 5];
 const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 
-// Read-only stars, e.g. ★★★★☆ for 4.2 (rounded to the nearest whole star).
+// Read-only stars, e.g. four filled and one empty for 4.2 (rounded to the nearest whole star).
 export function Stars({ value, className = '' }) {
   const rounded = Math.round(value);
   return (
     <span className={`stars ${className}`} role="img" aria-label={`${value.toFixed(1)} out of 5 stars`}>
       {STARS.map((n) => (
-        <span key={n} className={n <= rounded ? 'stars__on' : 'stars__off'} aria-hidden="true">
-          ★
-        </span>
+        <Star key={n} size={13} fill="currentColor" strokeWidth={0} className={n <= rounded ? 'stars__on' : 'stars__off'} aria-hidden="true" />
       ))}
     </span>
   );
@@ -35,7 +34,7 @@ export function StarInput({ value, onChange, name = 'rating' }) {
               onChange={() => onChange(n)}
               aria-label={`${n} star${n > 1 ? 's' : ''}`}
             />
-            ★
+            <Star size={28} fill="currentColor" strokeWidth={0} aria-hidden="true" />
           </label>
         ))}
       </div>

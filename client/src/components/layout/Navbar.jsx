@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { CircleUserRound, Menu } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { firstName } from '../../utils/format';
 import Avatar from '../ui/Avatar';
 import NotificationBell from './NotificationBell';
 
@@ -9,18 +9,24 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const menuRef = useRef(null);
 
-  // Phone menu (logged in only). It remembers the page it was opened on, so any
-  // navigation closes it without an effect.
+  // The account menu remembers the page it was opened on, so any navigation
+  // closes it without an effect.
   const [openOn, setOpenOn] = useState(null);
   const menuOpen = openOn === location.key;
-  const closeMenu = () => setOpenOn(null);
 
+  // Close on Escape or a click outside the menu.
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (e) => e.key === 'Escape' && setOpenOn(null);
+    const onClick = (e) => !menuRef.current?.contains(e.target) && setOpenOn(null);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClick);
+    };
   }, [menuOpen]);
 
   const handleLogout = () => {
@@ -28,56 +34,80 @@ export default function Navbar() {
     navigate('/');
   };
 
+  // Shown in the header on wide screens; on phones it moves into the menu.
+  const listLink = (
+    <NavLink to="/items/new" className="user-menu__phone-only">
+      List an item
+    </NavLink>
+  );
+
   return (
     <header className="navbar">
       <div className="container navbar__inner">
         <Link to="/" className="navbar__brand">
           Lena<span>-</span>Dena
         </Link>
-        <nav className="navbar__links" aria-label="Main">
-          {isAuthenticated ? (
-            <>
-              {/* Inline on wide screens; a drop-down panel on phones. */}
-              <div id="main-menu" className={`navbar__menu ${menuOpen ? 'is-open' : ''}`}>
-                <NavLink to="/" end>
-                  Browse
-                </NavLink>
-                <NavLink to="/dashboard">Dashboard</NavLink>
-                <NavLink to="/bookings">Bookings</NavLink>
-                <NavLink to="/items/new">List an item</NavLink>
-                <NavLink to="/profile" className="navbar__user">
-                  <Avatar user={user} />
-                  {firstName(user.name)}
-                </NavLink>
-                <button type="button" className="btn btn--outline btn--sm navbar__logout" onClick={handleLogout}>
-                  Log out
-                </button>
+
+        <nav className="navbar__right" aria-label="Main">
+          <NavLink to="/items/new" className="navbar__host">
+            List an item
+          </NavLink>
+          {isAuthenticated && <NotificationBell />}
+
+          <div className="user-menu" ref={menuRef}>
+            <button
+              type="button"
+              className="user-menu__button"
+              aria-expanded={menuOpen}
+              aria-controls="account-menu"
+              aria-label="Account menu"
+              onClick={() => setOpenOn(menuOpen ? null : location.key)}
+            >
+              <Menu size={16} strokeWidth={2.25} aria-hidden="true" />
+              {isAuthenticated ? (
+                <Avatar user={user} />
+              ) : (
+                <CircleUserRound size={30} strokeWidth={1.25} aria-hidden="true" className="user-menu__guest" />
+              )}
+            </button>
+
+            {menuOpen && (
+              <div id="account-menu" className="user-menu__panel">
+                {isAuthenticated ? (
+                  <>
+                    <p className="user-menu__who">
+                      <strong>{user.name}</strong>
+                      <span>{user.email}</span>
+                    </p>
+                    <NavLink to="/dashboard">Dashboard</NavLink>
+                    <NavLink to="/bookings">Bookings</NavLink>
+                    <NavLink to="/profile">Profile</NavLink>
+                    <hr />
+                    {listLink}
+                    <NavLink to="/" end>
+                      Browse items
+                    </NavLink>
+                    <hr />
+                    <button type="button" onClick={handleLogout}>
+                      Log out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <NavLink to="/login" className="user-menu__strong">
+                      Log in
+                    </NavLink>
+                    <NavLink to="/register">Sign up</NavLink>
+                    <hr />
+                    {listLink}
+                    <NavLink to="/" end>
+                      Browse items
+                    </NavLink>
+                  </>
+                )}
               </div>
-              <NotificationBell />
-              <button
-                type="button"
-                className="navbar__toggle"
-                aria-expanded={menuOpen}
-                aria-controls="main-menu"
-                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-                onClick={() => (menuOpen ? closeMenu() : setOpenOn(location.key))}
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-                </svg>
-              </button>
-            </>
-          ) : (
-            <>
-              <NavLink to="/" end>
-                Browse
-              </NavLink>
-              <NavLink to="/login">Log in</NavLink>
-              <Link to="/register" className="btn btn--primary btn--sm">
-                Sign up
-              </Link>
-            </>
-          )}
+            )}
+          </div>
         </nav>
       </div>
     </header>

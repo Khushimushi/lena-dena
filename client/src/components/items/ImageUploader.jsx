@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { uploadImages, imageUrl } from '../../api/images';
 import { getErrorMessage } from '../../api/axios';
+import { Plus, X } from 'lucide-react';
 
 const MAX_IMAGES = 5;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -71,7 +72,7 @@ export default function ImageUploader({ value, onChange, error }) {
               onClick={() => remove(id)}
               aria-label={`Remove photo ${index + 1}`}
             >
-              ✕
+              <X size={14} strokeWidth={2.5} aria-hidden="true" />
             </button>
           </figure>
         ))}
@@ -83,7 +84,14 @@ export default function ImageUploader({ value, onChange, error }) {
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
           >
-            {uploading ? 'Uploading...' : '+ Add photos'}
+            {uploading ? (
+              'Uploading...'
+            ) : (
+              <>
+                <Plus size={20} strokeWidth={2} aria-hidden="true" />
+                Add photos
+              </>
+            )}
           </button>
         )}
       </div>

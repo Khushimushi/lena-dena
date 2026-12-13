@@ -12,6 +12,7 @@ import ItemReviews from '../components/reviews/ItemReviews';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
 import Avatar from '../components/ui/Avatar';
+import { ArrowLeft, MapPin, Star } from 'lucide-react';
 
 function Gallery({ item }) {
   const [active, setActive] = useState(0);
@@ -66,7 +67,7 @@ function OwnerActions({ item, onChange }) {
     <div className="card side-card">
       <p className="price-lg">
         {formatPrice(item.pricePerDay)}
-        <small> / day</small>
+        <small> day</small>
       </p>
       <h2>Your listing</h2>
       <p className="text-muted">
@@ -83,8 +84,9 @@ function OwnerActions({ item, onChange }) {
         <button type="button" className="btn btn--outline btn--block" onClick={toggleActive} disabled={busy}>
           {item.isActive ? 'Pause listing' : 'Resume listing'}
         </button>
-        <button type="button" className="btn btn--danger btn--block" onClick={handleDelete} disabled={busy}>
-          Delete
+        {/* Kept quiet on purpose: deleting is rare and can't be undone (it still asks first). */}
+        <button type="button" className="link-button link-button--danger" onClick={handleDelete} disabled={busy}>
+          Delete listing
         </button>
       </div>
     </div>
@@ -119,29 +121,36 @@ export default function ItemDetailsPage() {
   return (
     <section>
       <Link to="/" className="back-link">
-        ← Back to browsing
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+        Back to browsing
       </Link>
 
-      {/* Three blocks in reading order: photos and title, then the booking panel, then the
-          details. On wide screens the panel sits in a sticky right column beside both. */}
+      {/* Title row, then the photo with the booking card beside it (below it on phones),
+          then the details. On wide screens the booking card stays in view while scrolling. */}
       <div className="details">
+        <header className="details__header">
+          <h1>{item.title}</h1>
+          <div className="details__tags">
+            {item.ratingCount > 0 && (
+              <a href="#reviews" className="details__rating">
+                <Star size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                <strong>{item.ratingAverage.toFixed(1)}</strong>
+                <span>
+                  {item.ratingCount} {item.ratingCount === 1 ? 'review' : 'reviews'}
+                </span>
+              </a>
+            )}
+            <span className="details__place">
+              <MapPin size={15} strokeWidth={2} aria-hidden="true" />
+              {item.city}
+            </span>
+            <span className="badge">{CONDITION_LABELS[item.condition]}</span>
+            {!item.isActive && <span className="badge badge--muted">Paused</span>}
+          </div>
+        </header>
+
         <div className="details__lead">
           <Gallery item={item} />
-
-          <div className="details__header">
-            <span className="item-card__category">{labelFor(item.category)}</span>
-            <h1>{item.title}</h1>
-            <div className="details__tags">
-              <span className="badge">{CONDITION_LABELS[item.condition]}</span>
-              <span className="text-muted">📍 {item.city}</span>
-              {item.ratingCount > 0 && (
-                <span>
-                  ★ {item.ratingAverage.toFixed(1)} ({item.ratingCount} {item.ratingCount === 1 ? 'review' : 'reviews'})
-                </span>
-              )}
-              {!item.isActive && <span className="badge badge--muted">Paused</span>}
-            </div>
-          </div>
         </div>
 
         <aside className="details__side">
@@ -149,22 +158,32 @@ export default function ItemDetailsPage() {
         </aside>
 
         <div className="details__more">
-          <div className="card">
-            <h2>About this item</h2>
-            <p className="details__description">{item.description}</p>
-          </div>
-
-          <ItemReviews itemId={item._id} />
-
-          <div className="card owner-card">
+          <section className="details__section owner-card">
             <Avatar user={item.owner} size="md" />
             <div>
-              <strong>{item.owner.name}</strong>
+              <h2>Listed by {item.owner.name}</h2>
               <p className="text-muted">
                 {item.owner.city ? `${item.owner.city} · ` : ''}Member since {formatMonthYear(item.owner.createdAt)}
               </p>
             </div>
-          </div>
+          </section>
+
+          <section className="details__section">
+            <h2>About this item</h2>
+            <p className="details__description">{item.description}</p>
+            <dl className="details__facts">
+              <div>
+                <dt>Category</dt>
+                <dd>{labelFor(item.category)}</dd>
+              </div>
+              <div>
+                <dt>Condition</dt>
+                <dd>{CONDITION_LABELS[item.condition]}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <ItemReviews itemId={item._id} />
         </div>
       </div>
     </section>

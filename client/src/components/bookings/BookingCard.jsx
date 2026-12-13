@@ -7,6 +7,7 @@ import { formatRange, todayKey } from '../../utils/dates';
 import ItemImage from '../items/ItemImage';
 import Alert from '../ui/Alert';
 import ReviewForm from '../reviews/ReviewForm';
+import { CalendarDays, Check, Star } from 'lucide-react';
 
 // Which buttons each side sees. Mirrors the server's TRANSITIONS table, which
 // has the final say: hiding a button is a convenience, not the security check.
@@ -74,7 +75,10 @@ export default function BookingCard({ booking, view, onChanged }) {
         </div>
 
         <div className="booking-card__meta">
-          <span>📅 {formatRange(booking.startDate, booking.endDate)}</span>
+          <span className="booking-card__dates">
+            <CalendarDays size={15} strokeWidth={2} aria-hidden="true" />
+            {formatRange(booking.startDate, booking.endDate)}
+          </span>
           <span>
             {booking.days} {booking.days === 1 ? 'day' : 'days'} × {formatPrice(booking.pricePerDay)} ={' '}
             <strong>{formatPrice(booking.totalPrice)}</strong>
@@ -142,10 +146,14 @@ export default function BookingCard({ booking, view, onChanged }) {
             ))}
             {canReview && (
               <button type="button" className="btn btn--primary btn--sm" onClick={() => setReviewing(true)}>
-                ★ Leave a review
+                <Star size={14} strokeWidth={2} aria-hidden="true" />
+                Leave a review
               </button>
             )}
-            {view === 'renter' && booking.reviewed && <span className="text-muted">✓ You reviewed this rental</span>}
+            {view === 'renter' && booking.reviewed && <span className="text-muted booking-card__done">
+                <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                You reviewed this rental
+              </span>}
           </div>
         )}
       </div>

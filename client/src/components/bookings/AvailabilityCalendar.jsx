@@ -9,6 +9,7 @@ import {
   shiftMonth,
   todayKey,
 } from '../../utils/dates';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const MONTHS_AHEAD = 12;
@@ -75,7 +76,7 @@ export default function AvailabilityCalendar({ booked, start, end, onChange, dis
           disabled={month <= firstMonth}
           aria-label="Previous month"
         >
-          ‹
+          <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
         </button>
         <strong>{formatMonth(month)}</strong>
         <button
@@ -85,7 +86,7 @@ export default function AvailabilityCalendar({ booked, start, end, onChange, dis
           disabled={month >= lastMonth}
           aria-label="Next month"
         >
-          ›
+          <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
 

@@ -58,6 +58,7 @@ export default function BookingsPage() {
             key={s || 'all'}
             type="button"
             className={`chip ${status === s ? 'is-active' : ''}`}
+            aria-pressed={status === s}
             onClick={() => setParam('status', s)}
           >
             {s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All'}

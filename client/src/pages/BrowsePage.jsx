@@ -5,7 +5,9 @@ import { useLoader } from '../hooks/useLoader';
 import { useCategories } from '../hooks/useCategories';
 import { useAuth } from '../hooks/useAuth';
 import ItemCard from '../components/items/ItemCard';
-import ItemFilters from '../components/items/ItemFilters';
+import { FilterPanel, SearchBar } from '../components/items/ItemFilters';
+import CategoryBar from '../components/items/CategoryBar';
+import { SlidersHorizontal } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
@@ -23,7 +25,9 @@ export default function BrowsePage() {
   const { categories, labelFor } = useCategories();
   const { isAuthenticated } = useAuth();
   const queryString = searchParams.toString();
-  const [filtersOpen, setFiltersOpen] = useState(false); // phone-only "Filters" panel
+  const [filtersOpen, setFiltersOpen] = useState(false); // price + sort panel
+  // Shown on the Filters button: price and sort choices in effect.
+  const panelCount = ['minPrice', 'maxPrice'].filter((key) => filters[key]).length + (filters.sort !== 'newest' ? 1 : 0);
 
   // Refetch whenever the URL's query string changes (empty values are never in it).
   const { data, error, loading } = useLoader(queryString, () =>
@@ -53,17 +57,31 @@ export default function BrowsePage() {
       <div className="hero">
         <h1>Rent what you need. Lend what you don&apos;t.</h1>
         <p>Cameras, tools, camping gear and more, from people near you.</p>
+        <SearchBar
+          key={queryString} // reset the typed fields when the URL changes (Back button, Clear)
+          filters={filters}
+          onApply={applyFilters}
+        />
       </div>
 
-      <ItemFilters
-        key={queryString} // reset the typed fields when the URL changes (Back button, Clear)
-        filters={filters}
-        categories={categories}
-        onApply={applyFilters}
-        onReset={() => setSearchParams({})}
-        open={filtersOpen}
-        onToggle={() => setFiltersOpen((o) => !o)}
-      />
+      <div className="category-row">
+        <CategoryBar categories={categories} value={filters.category} onSelect={(category) => applyFilters({ category })} />
+        <button
+          type="button"
+          className="filters-button"
+          aria-expanded={filtersOpen}
+          aria-controls="more-filters"
+          aria-label={panelCount > 0 ? `Filters, ${panelCount} active` : 'Filters'}
+          onClick={() => setFiltersOpen((o) => !o)}
+        >
+          <SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
+          <span>Filters</span>
+          {panelCount > 0 && <span className="filters-button__count">{panelCount}</span>}
+        </button>
+      </div>
+      {filtersOpen && (
+        <FilterPanel key={queryString} filters={filters} onApply={applyFilters} onReset={() => setSearchParams({})} />
+      )}
 
       <div className="results-header">
         {pagination && !loading && (

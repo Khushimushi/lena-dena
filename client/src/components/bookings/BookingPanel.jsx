@@ -7,6 +7,7 @@ import { daysInclusive, formatRange, todayKey } from '../../utils/dates';
 import { formatPrice } from '../../utils/format';
 import AvailabilityCalendar from './AvailabilityCalendar';
 import Alert from '../ui/Alert';
+import { Check } from 'lucide-react';
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -80,7 +81,10 @@ export default function BookingPanel({ item }) {
   if (sent) {
     return (
       <div className="card side-card">
-        <h2>Request sent ✓</h2>
+        <h2 className="booking-panel__sent">
+          <Check size={20} strokeWidth={2.5} aria-hidden="true" />
+          Request sent
+        </h2>
         <p>
           {formatRange(sent.startDate, sent.endDate)} · {sent.days} {sent.days === 1 ? 'day' : 'days'} ·{' '}
           <strong>{formatPrice(sent.totalPrice)}</strong>
@@ -97,7 +101,7 @@ export default function BookingPanel({ item }) {
     <form className="card side-card booking-panel" onSubmit={handleSubmit}>
       <p className="price-lg">
         {formatPrice(item.pricePerDay)}
-        <small> / day</small>
+        <small> day</small>
       </p>
 
       <AvailabilityCalendar booked={booked} start={range.start} end={range.end} onChange={setRange} />
@@ -106,7 +110,7 @@ export default function BookingPanel({ item }) {
         <div className="booking-summary">
           <div>
             <span className="text-muted">Dates</span>
-            <span>{range.end ? formatRange(range.start, range.end) : `${formatRange(range.start, range.start)} → pick an end date`}</span>
+            <span>{range.end ? formatRange(range.start, range.end) : `${formatRange(range.start, range.start)}, now pick an end date`}</span>
           </div>
           {days > 0 && (
             <>

@@ -10,6 +10,7 @@ import BookingCard from '../components/bookings/BookingCard';
 import ItemImage from '../components/items/ItemImage';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
+import { Plus } from 'lucide-react';
 
 function StatCard({ label, value, hint, to }) {
   const body = (
@@ -35,7 +36,7 @@ function BookingSection({ title, bookings, view, onChanged, empty, moreLink }) {
     <section className="dash-section">
       <div className="dash-section__head">
         <h2>{title}</h2>
-        {moreLink && bookings.length > 0 && <Link to={moreLink}>See all →</Link>}
+        {moreLink && bookings.length > 0 && <Link to={moreLink}>See all</Link>}
       </div>
       {bookings.length === 0 ? (
         <p className="text-muted">{empty}</p>
@@ -153,11 +154,12 @@ export default function DashboardPage() {
     <div className={`dashboard ${loading ? 'is-refreshing' : ''}`}>
       <div className="dash-header">
         <div>
-          <h1>Hi, {firstName(user.name)} 👋</h1>
+          <h1>Hi, {firstName(user.name)}</h1>
           <p className="text-muted">Here&apos;s what&apos;s happening with your rentals.</p>
         </div>
         <Link to="/items/new" className="btn btn--primary">
-          + List an item
+          <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
+          List an item
         </Link>
       </div>
 
