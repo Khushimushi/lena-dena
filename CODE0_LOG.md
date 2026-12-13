@@ -305,6 +305,6 @@ The prompt names the *kinds* of problem to look for but not the bug I had alread
 ### Outcome
 - 1 real UI race found **by me while checking Code0's review**, reproduced, fixed and re-tested; 1 seed-script gap fixed. Code0 found 0 of these.
 - Code0 was useful as a **checklist confirmation**: its round-2 statements about transactions, user scoping and contact-detail hiding were accurate and matched what the tests cover.
-- Commit: <!-- TODO: add hash after committing -->
+- Commit: `da7b893` (fix: notification badge race and stale notifications after reseed)
 - Learned: a "no issues" review from an AI is the claim that most needs checking, because it's the easiest to accept. Pushing back with specific false citations made the second round much more accurate, but it still missed a timing bug even when pointed at that category. Timing bugs have to be found by reasoning about the order of events, then proven by forcing that order.
 
