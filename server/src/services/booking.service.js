@@ -17,32 +17,53 @@ export function calculatePrice(pricePerDay, startDate, endDate) {
   return { days, pricePerDay, totalPrice: days * pricePerDay };
 }
 
+// Runs in a transaction for the same reason as accepting (see changeBookingStatus):
+// without it, a double-click sent two requests that both passed the duplicate
+// check (found by Code0's bug hunt, reproduced in 9/10 runs).
 export async function createBookingRequest({ itemId, startDate, endDate, message }, renter) {
-  const item = await Item.findById(itemId);
-  if (!item || !item.isActive) throw ApiError.notFound('This item is not available for booking');
-  if (item.owner.equals(renter._id)) throw ApiError.badRequest("You can't book your own item");
+  return mongoose.connection.transaction(async (session) => {
+    // The write comes first, so concurrent requests for this item conflict
+    // and the retried one sees the booking the other created.
+    const item = await Item.findOneAndUpdate(
+      { _id: itemId },
+      { $inc: { bookingVersion: 1 } },
+      { session, new: true }
+    );
+    if (!item || !item.isActive) throw ApiError.notFound('This item is not available for booking');
+    if (item.owner.equals(renter._id)) throw ApiError.badRequest("You can't book your own item");
 
-  const clash = await Booking.exists({ item: item._id, status: 'accepted', ...overlapFilter(startDate, endDate) });
-  if (clash) throw ApiError.conflict('Those dates are already booked. Please choose different dates.');
+    const clash = await Booking.exists({
+      item: item._id,
+      status: 'accepted',
+      ...overlapFilter(startDate, endDate),
+    }).session(session);
+    if (clash) throw ApiError.conflict('Those dates are already booked. Please choose different dates.');
 
-  const duplicate = await Booking.exists({
-    item: item._id,
-    renter: renter._id,
-    status: 'pending',
-    ...overlapFilter(startDate, endDate),
-  });
-  if (duplicate) throw ApiError.conflict('You already have a pending request for these dates');
+    const duplicate = await Booking.exists({
+      item: item._id,
+      renter: renter._id,
+      status: 'pending',
+      ...overlapFilter(startDate, endDate),
+    }).session(session);
+    if (duplicate) throw ApiError.conflict('You already have a pending request for these dates');
 
-  return Booking.create({
-    item: item._id,
-    renter: renter._id,
-    owner: item.owner,
-    startDate,
-    endDate,
-    ...calculatePrice(item.pricePerDay, startDate, endDate),
-    itemTitle: item.title,
-    message,
-    statusHistory: [{ status: 'pending', by: renter._id }],
+    const [booking] = await Booking.create(
+      [
+        {
+          item: item._id,
+          renter: renter._id,
+          owner: item.owner,
+          startDate,
+          endDate,
+          ...calculatePrice(item.pricePerDay, startDate, endDate),
+          itemTitle: item.title,
+          message,
+          statusHistory: [{ status: 'pending', by: renter._id }],
+        },
+      ],
+      { session }
+    );
+    return booking;
   });
 }
 

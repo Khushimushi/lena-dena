@@ -153,6 +153,59 @@ Code0's tests went through **three drafts**, each reviewed against the source be
 
 ---
 
-## Activity 3: _(planned)_ Bug Hunter on booking overlap logic (Milestone 4)
+## Activity 3: Bug Hunter on the booking feature (Milestone 4)
+
+### Prompt
+```
+Act as a bug hunter on the booking feature of this Express/Mongoose app. Focus on:
+server/src/services/booking.service.js, server/src/validators/booking.validators.js,
+server/src/controllers/booking.controller.js, server/src/utils/dates.js.
+
+Look for: date overlap mistakes (inclusive end dates, back-to-back bookings), off-by-one
+day counts, time-zone bugs around "today" (server uses Asia/Kolkata), invalid status
+transitions, authorization gaps (who can see/change a booking), race conditions, and
+price calculation errors.
+
+Rules: do NOT edit anything in server/src. For each suspected bug, give file:line, a
+concrete scenario, and a failing Vitest + supertest test in a new file
+server/tests/bookings.bugs.test.js (use helpers from tests/helpers.js). Then run
+`npm test` with the working directory set to the server folder and report which tests fail.
+If something is not actually a bug, say so.
+```
+- **Provider:** free OpenRouter model, every file write and command approved by hand.
+
+### What Code0 found
+**One real bug:** `createBookingRequest` checked for a duplicate pending request and then created the booking as two separate steps. If the same renter sent the same request twice at once (a double-click, or two tabs), both passed the check and two identical requests were created. Code0 wrote this up as an `it.fails` test, documenting the bug without breaking the suite.
+
+The overlap logic (inclusive end dates, back-to-back bookings), day counts, leap days, month and year boundaries, status transitions, contact-detail hiding and the price snapshot all held up. Code0 wrote tests confirming them and found nothing wrong.
+
+### Verification
+- **Reproduced the bug independently** with a throwaway test: 10 runs of two simultaneous identical requests gave duplicates in **9/10**. So it's real, and also timing-dependent.
+
+**Draft 1 (rejected): 25 tests, many broken or redundant.** I checked each claim by running it:
+
+| Problem | Evidence |
+|---|---|
+| `require('../src/services/booking.service.js')` in an ES-module project | Ran it: throws `OverwriteModelError` (Mongoose models compiled twice) |
+| Two "overlapFilter" tests never asserted on the filter's output; one had no assertions at all | Would pass whatever the code did |
+| A test created an item with description `'Desc'` | Ran it: 400 (minimum 10 characters), so the test would crash |
+| Expected `bookingVersion` to be `undefined` before any accept | The schema defaults it to `0` (checked) |
+| A test titled "rejects..." that expected 201 | Mislabeled |
+| 10 tests duplicated `bookings.test.js` | Same scenarios, same assertions |
+
+**Draft 2 (accepted):** 16 tests, all issues fixed. The first full run then showed the problem with timing-based tests: the race happened not to trigger, so `it.fails` reported *"Expect test to fail"*. A test that depends on timing can't stay in the suite while the bug exists.
+
+### What I changed or rejected, and why
+- **Fixed the bug** (`booking.service.js`): creating a request now runs in a MongoDB transaction that first increments the item's `bookingVersion`. This is the same pattern already used for accepting, so two simultaneous requests for one item conflict, MongoDB retries one, and the retry sees the duplicate (409).
+- **Rejected Code0's first suggested fix:** a unique partial index on `{ item, renter, status: 'pending' }`. That would also block a renter from holding two pending requests for the same item on *different, non-overlapping* dates (e.g. a tent for two separate weekends), because a unique index can only compare exact values, not date ranges. I took its second suggestion, the transaction with retry, which also keeps request and accept on one mechanism.
+- Minor inaccuracy in Code0's report: it listed "price snapshot" among the tests removed as duplicates, but its file still contains that test (correctly: it isn't covered elsewhere).
+- Turned Code0's `it.fails` into a normal `it`. It now passes in **5/5** runs, where the bug used to appear in 9/10.
+- Adjusted Code0's `bookingVersion` test, since requests now increment the counter too: it now asserts "accept adds 1" instead of exact values.
+- Removed an unused import left from the deleted tests.
+
+### Outcome
+- 1 real concurrency bug found and fixed; 16 new tests; suite grew from 65 to **81 passing**.
+- Commit: <!-- TODO: add hash after committing -->
+- Learned: Code0 was good at spotting the *pattern* (check-then-act is the same race we had already fixed for accepting, but missed for creating). It was weak at writing reliable tests for it. Concurrency tests are timing-dependent, so the bug has to be reproduced several times and the fix checked over repeated runs, not a single green run.
 
 ## Activity 4: _(planned)_ PR Reviewer on the full branch before submission (Milestone 7)
