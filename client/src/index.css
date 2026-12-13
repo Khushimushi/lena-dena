@@ -179,7 +179,7 @@ img { max-width: 100%; display: block; }
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem; }
 .item-card { display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; color: inherit; box-shadow: var(--shadow); transition: transform 0.15s, box-shadow 0.15s; }
 .item-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(0 0 0 / 0.08); }
-.item-card__media { position: relative; aspect-ratio: 4 / 3; background: #f1f5f9; }
+.item-card__media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #f1f5f9; } /* overflow keeps tall photos from stretching the 4:3 box */
 .item-card__badge { position: absolute; top: 0.6rem; left: 0.6rem; }
 .item-card__body { padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .item-card__category { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-primary); font-weight: 600; }

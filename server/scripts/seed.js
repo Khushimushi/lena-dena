@@ -11,6 +11,7 @@ import { Notification } from '../src/models/Notification.js';
 import { addDays, todayDateOnly } from '../src/utils/dates.js';
 import { deleteImages } from '../src/services/image.service.js';
 import { calculatePrice } from '../src/services/booking.service.js';
+import { storeSeedPhoto } from './seedPhotos.js';
 
 if (env.nodeEnv === 'production' && !process.argv.includes('--force')) {
   console.error('Refusing to seed a production database. Pass --force if you really mean it.');
@@ -94,11 +95,16 @@ async function main() {
 
   // Spread createdAt over the past few weeks so "Newest" sorting looks natural.
   const now = Date.now();
-  const docs = items.map(([ownerIndex, item], i) => ({
-    ...item,
-    owner: users[ownerIndex]._id,
-    createdAt: new Date(now - i * 2 * 24 * 60 * 60 * 1000),
-  }));
+  const docs = [];
+  for (const [i, [ownerIndex, item]] of items.entries()) {
+    const owner = users[ownerIndex]._id;
+    docs.push({
+      ...item,
+      owner,
+      images: await storeSeedPhoto(item.title, owner), // a real photo for each listing
+      createdAt: new Date(now - i * 2 * 24 * 60 * 60 * 1000),
+    });
+  }
   const createdItems = await Item.insertMany(docs);
 
   // Past rentals with reviews, so ratings and "Top rated" have something to show.

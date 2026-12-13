@@ -179,7 +179,7 @@ lena-dena/
 │   │   ├── constants/, utils/
 │   │   ├── app.js      # builds the Express app (imported by tests)
 │   │   └── server.js   # connects to MongoDB, then listens
-│   ├── scripts/seed.js # demo data
+│   ├── scripts/        # seed.js (demo data), attach-seed-photos.js, seed-images/ (photos + CREDITS.md)
 │   └── tests/          # API tests
 ├── docs/screenshots/
 └── CODE0_LOG.md        # Code0 activities, verification and outcomes
@@ -211,7 +211,13 @@ npm run dev
 ```bash
 npm run seed --prefix server
 ```
-Creates 3 demo accounts, 12 listings and 9 reviewed past rentals. Re-running only replaces the demo accounts' listings, bookings and reviews; it refuses to run against production without `--force`.
+Creates 3 demo accounts, 12 listings (each with a real photo) and 9 reviewed past rentals. Re-running only replaces the demo accounts' listings, bookings and reviews; it refuses to run against production without `--force`.
+
+To add the photos to demo listings that were seeded before they existed, without deleting anything:
+```bash
+npm run seed:photos --prefix server
+```
+The photos are openly licensed images from Wikimedia Commons; authors and licences are in [`server/scripts/seed-images/CREDITS.md`](server/scripts/seed-images/CREDITS.md).
 
 ## Deployment
 
