@@ -117,18 +117,21 @@ function ListingsTable({ listings, onChanged }) {
               </td>
               <td data-label="Upcoming">{item.stats.upcoming}</td>
               <td data-label="Earned">{formatPrice(item.stats.earned)}</td>
-              <td className="listings-table__actions">
-                <Link to={`/items/${item._id}/edit`} className="btn btn--outline btn--sm">
-                  Edit
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn--outline btn--sm"
-                  disabled={busyId === item._id}
-                  onClick={() => toggleActive(item)}
-                >
-                  {item.isActive ? 'Pause' : 'Resume'}
-                </button>
+              <td>
+                {/* flex goes on an inner div: display:flex on a <td> breaks the table layout */}
+                <div className="listings-table__actions">
+                  <Link to={`/items/${item._id}/edit`} className="btn btn--outline btn--sm">
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn--outline btn--sm"
+                    disabled={busyId === item._id}
+                    onClick={() => toggleActive(item)}
+                  >
+                    {item.isActive ? 'Pause' : 'Resume'}
+                  </button>
+                </div>
               </td>
             </tr>
           ))}

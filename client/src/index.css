@@ -287,7 +287,7 @@ img { max-width: 100%; display: block; }
   .listings-table tr { display: block; padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-border); }
   .listings-table td { display: flex; justify-content: space-between; padding: 0.2rem 0; border: none; }
   .listings-table td[data-label]::before { content: attr(data-label); color: var(--color-muted); font-size: 0.85rem; }
-  .listings-table td.listings-table__actions { justify-content: flex-start; margin-top: 0.4rem; }
+  .listings-table__actions { justify-content: flex-start; margin-top: 0.4rem; }
 }
 /* ---------- Reviews ---------- */
 .stars { color: #e5e7eb; letter-spacing: 1px; white-space: nowrap; }
