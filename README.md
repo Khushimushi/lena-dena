@@ -233,6 +233,49 @@ Four tasks, each documented in full in the [log book](https://github.com/Khushim
 | 3 | [Bug hunt on bookings](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-3-bug-hunter-on-the-booking-feature-milestone-4) | Bug Hunter | Found a **real race condition**: a double-submit created duplicate requests. Reproduced 9/10 times and fixed with a transaction. Rejected Code0's suggested unique index, which would have blocked legitimate bookings for different dates. | `ad62ac9` |
 | 4 | [Pre-submission PR review (41 files)](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-4-pr-review-of-everything-built-after-activity-3) | PR Reviewer | Code0 said "ready to merge" twice. Round 1 cited files that don't exist and labelled guesses as confirmed; after pushback round 2 was accurate, but **still missed a real race** in the notification badge, which I found, reproduced and fixed. | `da7b893` |
 
+## Testing
+
+```bash
+npm test --prefix server
+```
+
+**101 API tests in 8 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
+
+| File | Tests | Covers |
+|---|---|---|
+| `auth.test.js` | 17 | register/login, validation, protected routes, token revocation, byte-length passwords, rate limits |
+| `items.test.js` | 17 | uploads, CRUD, ownership, search, filters, sorting, pagination, paused listings |
+| `items.edge.test.js` | 15 | upload limits, PATCH ownership, price and pagination edges *(written with Code0)* |
+| `bookings.test.js` | 17 | pricing, date validation, overlaps, transitions, **simultaneous accepts**, privacy, delete protection |
+| `bookings.bugs.test.js` | 16 | **duplicate-request race**, date helpers, non-overlapping concurrent accepts *(Code0 bug hunt)* |
+| `dashboard.test.js` | 6 | aggregated stats, action lists, data isolation between users |
+| `reviews.test.js` | 7 | completed-only, renter-only, averages, **simultaneous double submit** |
+| `notifications.test.js` | 6 | every event, read/unread, users only see their own |
+
+**How the tests were checked to catch real bugs** (a test that only ever passes proves little):
+- For the most important tests, the protecting code was **removed temporarily to confirm the test then fails** (race-safe accepting, PATCH image ownership), then restored
+- Security fixes were written **test-first**: each regression test failed against the old code before the fix
+- Concurrency tests were run repeatedly, not just once (e.g. the duplicate-request race reproduced in 9/10 runs before the fix and 0/5 after)
+- Every feature was also checked end to end in a browser against MongoDB Atlas
+
+Frontend checks: `npm run lint --prefix client` (oxlint) and `npm run build --prefix client`. There are no automated UI tests (see limitations).
+
+## Known limitations
+- **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
+- **Registration reveals existing emails** (409 response). Avoiding that properly needs an email-verification flow, which is out of scope. Mitigated by the IP rate limit.
+- **No refresh tokens:** sessions end after 7 days.
+- Rate-limit counters are in memory: they reset on restart and aren't shared between server instances.
+- **Photos are stored in MongoDB** (~100–200 KB each after compression), not object storage. That keeps setup to one service and survives redeploys on hosts with temporary disks, but Atlas's free tier (512 MB) limits it to a few thousand photos. Moving to S3/Cloudinary only changes `image.controller.js` and `imageUrl()`.
+- Photos uploaded in the form but never saved to a listing stay in the database (no cleanup job yet).
+- Search uses case-insensitive regex (supports partial words like "cam"), which scans the collection; a large catalogue would need MongoDB Atlas Search.
+- **No payments:** the total is an agreed price; payment and deposit are settled in person.
+- **Requires a MongoDB replica set** for transactions. Atlas always is one; a local `mongod` must run as a single-node replica set (`mongod --replSet rs0`, then `rs.initiate()`).
+- Bookings aren't completed automatically (the owner marks an item returned), and unanswered requests don't expire (the renter can cancel).
+- Reviews can't be edited or deleted, and owners can't review renters.
+- **Notifications are polled, not pushed:** they can take up to 30 s to appear. WebSockets/SSE would be instant, but free hosting tiers sleep idle servers and drop long-lived connections. No email notifications.
+- No automated frontend tests; the UI was verified manually in the browser.
+- **Free-tier hosting:** the API sleeps when idle, so the first visit after a quiet spell takes up to a minute (a banner explains the wait). Atlas has to accept connections from any IP, because Render's free tier has no fixed one.
+
 ## Deployment links
 
 | | Link |
