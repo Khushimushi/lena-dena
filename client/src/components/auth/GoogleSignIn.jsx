@@ -42,7 +42,11 @@ export default function GoogleSignIn({ text = 'continue_with' }) {
   });
 
   useEffect(() => {
-    if (!CLIENT_ID) return undefined;
+    if (!CLIENT_ID) {
+      // For whoever deploys the app; visitors see a plain message instead.
+      console.warn('Google sign-in is off: set VITE_GOOGLE_CLIENT_ID (see README, "Google sign-in").');
+      return undefined;
+    }
     let cancelled = false;
     loadGoogleScript()
       .then((google) => {
@@ -74,7 +78,7 @@ export default function GoogleSignIn({ text = 'continue_with' }) {
     <div className="google-signin">
       <Alert>{error}</Alert>
       {state === 'unconfigured' && (
-        <Alert type="info">Google sign-in isn&apos;t set up yet: VITE_GOOGLE_CLIENT_ID is missing.</Alert>
+        <Alert type="info">Google sign-in isn&apos;t available right now. Please try again later.</Alert>
       )}
       {state === 'failed' && (
         <Alert>Google sign-in couldn&apos;t load. Check your connection or ad blocker, then refresh the page.</Alert>
