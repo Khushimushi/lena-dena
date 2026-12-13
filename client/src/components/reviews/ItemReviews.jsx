@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchItemReviews } from '../../api/reviews';
 import { formatDate } from '../../utils/format';
+import Avatar from '../ui/Avatar';
 import { Stars } from '../ui/StarRating';
 
 const PAGE_SIZE = 5;
@@ -58,9 +59,7 @@ export default function ItemReviews({ itemId }) {
           {reviews.map((r) => (
             <li key={r._id} className="review">
               <div className="review__head">
-                <span className="avatar avatar--sm">
-                  {r.reviewer?.avatarUrl ? <img src={r.reviewer.avatarUrl} alt="" /> : (r.reviewer?.name ?? '?').charAt(0)}
-                </span>
+                <Avatar user={r.reviewer} />
                 <div>
                   <strong>{r.reviewer?.name ?? 'Former member'}</strong>
                   <span className="text-muted review__date">{formatDate(r.createdAt)}</span>

@@ -1,5 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { firstName } from '../../utils/format';
+import Avatar from '../ui/Avatar';
 import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
@@ -28,10 +30,8 @@ export default function Navbar() {
               <NavLink to="/items/new">List an item</NavLink>
               <NotificationBell />
               <NavLink to="/profile" className="navbar__user">
-                <span className="avatar avatar--sm">
-                  {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.name.charAt(0).toUpperCase()}
-                </span>
-                {user.name.split(' ')[0]}
+                <Avatar user={user} />
+                {firstName(user.name)}
               </NavLink>
               <button type="button" className="btn btn--outline btn--sm" onClick={handleLogout}>
                 Log out

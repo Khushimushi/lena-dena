@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fetchBookings } from '../api/bookings';
-import { getErrorMessage } from '../api/axios';
+import { useLoader } from '../hooks/useLoader';
 import BookingCard from '../components/bookings/BookingCard';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
@@ -18,20 +18,9 @@ export default function BookingsPage() {
   const status = STATUS_FILTERS.includes(searchParams.get('status')) ? searchParams.get('status') : '';
   const [reloadCount, setReloadCount] = useState(0);
 
-  // Derived loading: the result remembers which request it answers.
-  const key = `${view}|${status}|${reloadCount}`;
-  const [result, setResult] = useState({ key: null, bookings: [], error: '' });
-  const loading = result.key !== key;
-
-  useEffect(() => {
-    let ignore = false;
+  const { data: bookings, error, loading } = useLoader(`${view}|${status}|${reloadCount}`, () =>
     fetchBookings({ role: view, status })
-      .then((bookings) => !ignore && setResult({ key, bookings, error: '' }))
-      .catch((err) => !ignore && setResult({ key, bookings: [], error: getErrorMessage(err) }));
-    return () => {
-      ignore = true;
-    };
-  }, [key, view, status]);
+  );
 
   const setParam = (name, value) => {
     const next = new URLSearchParams(searchParams);
@@ -78,9 +67,9 @@ export default function BookingsPage() {
 
       {loading ? (
         <Spinner label="Loading bookings..." />
-      ) : result.error ? (
-        <Alert>{result.error}</Alert>
-      ) : result.bookings.length === 0 ? (
+      ) : error ? (
+        <Alert>{error}</Alert>
+      ) : bookings.length === 0 ? (
         <div className="empty-state">
           <p className="text-muted">
             {view === 'owner'
@@ -93,7 +82,7 @@ export default function BookingsPage() {
         </div>
       ) : (
         <div className="booking-list">
-          {result.bookings.map((b) => (
+          {bookings.map((b) => (
             <BookingCard key={b._id} booking={b} view={view} onChanged={reload} />
           ))}
         </div>

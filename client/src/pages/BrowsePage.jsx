@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fetchItems } from '../api/items';
-import { getErrorMessage } from '../api/axios';
+import { useLoader } from '../hooks/useLoader';
 import { useCategories } from '../hooks/useCategories';
 import { useAuth } from '../hooks/useAuth';
 import ItemCard from '../components/items/ItemCard';
@@ -24,25 +23,11 @@ export default function BrowsePage() {
   const { isAuthenticated } = useAuth();
   const queryString = searchParams.toString();
 
-  // Each response is stored with the query it answers. While the stored query
-  // differs from the URL's, a request is in flight, so "loading" is derived
-  // instead of being a separate state that must be kept in sync.
-  const [response, setResponse] = useState({ query: null, data: null, error: '' });
-  const loading = response.query !== queryString;
-  const error = loading ? '' : response.error;
-  const { items, pagination } = (!loading && response.data) || { items: [], pagination: null };
-
-  // Refetch whenever the URL's query string changes.
-  useEffect(() => {
-    let ignore = false; // drop responses from superseded requests
-    const params = Object.fromEntries(new URLSearchParams(queryString)); // empty values never added
-    fetchItems(params)
-      .then((data) => !ignore && setResponse({ query: queryString, data, error: '' }))
-      .catch((err) => !ignore && setResponse({ query: queryString, data: null, error: getErrorMessage(err) }));
-    return () => {
-      ignore = true;
-    };
-  }, [queryString]);
+  // Refetch whenever the URL's query string changes (empty values are never in it).
+  const { data, error, loading } = useLoader(queryString, () =>
+    fetchItems(Object.fromEntries(new URLSearchParams(queryString)))
+  );
+  const { items, pagination } = (!loading && data) || { items: [], pagination: null };
 
   // Write filters to the URL, dropping empty ones; any filter change resets to page 1.
   const applyFilters = (changes) => {

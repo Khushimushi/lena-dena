@@ -1,42 +1,27 @@
-import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { updateProfile, changePassword } from '../api/auth';
-import { getErrorMessage, getFieldErrors } from '../api/axios';
+import { useForm } from '../hooks/useForm';
+import { formatMonthYear } from '../utils/format';
 import { validatePassword } from '../utils/validation';
 import FormField from '../components/ui/FormField';
 import Alert from '../components/ui/Alert';
+import Avatar from '../components/ui/Avatar';
 
 function ProfileForm() {
   const { user, updateUser } = useAuth();
-  const [form, setForm] = useState({
-    name: user.name || '',
-    phone: user.phone || '',
-    city: user.city || '',
-    bio: user.bio || '',
-    avatarUrl: user.avatarUrl || '',
+  const { values: form, errors, status, submitting: saving, handleChange, handleSubmit } = useForm({
+    initialValues: {
+      name: user.name || '',
+      phone: user.phone || '',
+      city: user.city || '',
+      bio: user.bio || '',
+      avatarUrl: user.avatarUrl || '',
+    },
+    onSubmit: async (values) => {
+      updateUser(await updateProfile(values));
+      return 'Profile saved.';
+    },
   });
-  const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState({ type: '', message: '' });
-  const [saving, setSaving] = useState(false);
-
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setErrors({});
-    setStatus({ type: '', message: '' });
-    try {
-      const updated = await updateProfile(form);
-      updateUser(updated);
-      setStatus({ type: 'success', message: 'Profile saved.' });
-    } catch (err) {
-      setErrors(getFieldErrors(err));
-      setStatus({ type: 'error', message: getErrorMessage(err) });
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <form className="card form" onSubmit={handleSubmit} noValidate>
@@ -76,41 +61,22 @@ function ProfileForm() {
 function PasswordForm() {
   const { setSession } = useAuth();
   const empty = { currentPassword: '', newPassword: '', confirmPassword: '' };
-  const [form, setForm] = useState(empty);
-  const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState({ type: '', message: '' });
-  const [saving, setSaving] = useState(false);
-
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setStatus({ type: '', message: '' });
-
-    const clientErrors = {};
-    if (!form.currentPassword) clientErrors.currentPassword = 'Current password is required';
-    const pwError = validatePassword(form.newPassword);
-    if (pwError) clientErrors.newPassword = pwError;
-    if (form.newPassword !== form.confirmPassword) clientErrors.confirmPassword = 'Passwords do not match';
-    setErrors(clientErrors);
-    if (Object.keys(clientErrors).length > 0) return;
-
-    setSaving(true);
-    try {
-      const session = await changePassword({
-        currentPassword: form.currentPassword,
-        newPassword: form.newPassword,
-      });
-      setSession(session); // the server issues a fresh token
-      setForm(empty);
-      setStatus({ type: 'success', message: 'Password updated.' });
-    } catch (err) {
-      setErrors(getFieldErrors(err));
-      setStatus({ type: 'error', message: getErrorMessage(err) });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { values: form, setValues, errors, status, submitting: saving, handleChange, handleSubmit } = useForm({
+    initialValues: empty,
+    validate: (values) => {
+      const clientErrors = {};
+      if (!values.currentPassword) clientErrors.currentPassword = 'Current password is required';
+      const pwError = validatePassword(values.newPassword);
+      if (pwError) clientErrors.newPassword = pwError;
+      if (values.newPassword !== values.confirmPassword) clientErrors.confirmPassword = 'Passwords do not match';
+      return clientErrors;
+    },
+    onSubmit: async ({ currentPassword, newPassword }) => {
+      setSession(await changePassword({ currentPassword, newPassword })); // the server issues a fresh token
+      setValues(empty);
+      return 'Password updated.';
+    },
+  });
 
   return (
     <form className="card form" onSubmit={handleSubmit} noValidate>
@@ -152,17 +118,12 @@ function PasswordForm() {
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
+  const memberSince = formatMonthYear(user.createdAt);
 
   return (
     <section>
       <div className="profile-header">
-        <div className="avatar avatar--lg">
-          {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.name.charAt(0).toUpperCase()}
-        </div>
+        <Avatar user={user} size="lg" />
         <div>
           <h1>{user.name}</h1>
           <p className="text-muted">

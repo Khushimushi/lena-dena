@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchDashboard } from '../api/dashboard';
 import { updateItem } from '../api/items';
-import { getErrorMessage } from '../api/axios';
+import { useAction } from '../hooks/useAction';
+import { useLoader } from '../hooks/useLoader';
 import { useAuth } from '../hooks/useAuth';
-import { formatPrice } from '../utils/format';
+import { firstName, formatPrice } from '../utils/format';
 import BookingCard from '../components/bookings/BookingCard';
 import ItemImage from '../components/items/ItemImage';
 import Spinner from '../components/ui/Spinner';
@@ -50,21 +51,13 @@ function BookingSection({ title, bookings, view, onChanged, empty, moreLink }) {
 }
 
 function ListingsTable({ listings, onChanged }) {
-  const [busyId, setBusyId] = useState(null);
-  const [error, setError] = useState('');
+  const { pending: busyId, error, run } = useAction(); // busyId: the row being updated
 
-  const toggleActive = async (item) => {
-    setBusyId(item._id);
-    setError('');
-    try {
+  const toggleActive = (item) =>
+    run(async () => {
       await updateItem(item._id, { isActive: !item.isActive });
       onChanged();
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setBusyId(null);
-    }
-  };
+    }, { id: item._id });
 
   if (listings.length === 0) {
     return (
@@ -144,37 +137,23 @@ function ListingsTable({ listings, onChanged }) {
 export default function DashboardPage() {
   const { user } = useAuth();
   const [reloadCount, setReloadCount] = useState(0);
-  // Derived loading (same pattern as the other pages): the result remembers which load it answers.
-  const [result, setResult] = useState({ key: -1, data: null, error: '' });
-  const loading = result.key !== reloadCount;
-
-  useEffect(() => {
-    let ignore = false;
-    fetchDashboard()
-      .then((data) => !ignore && setResult({ key: reloadCount, data, error: '' }))
-      .catch((err) => !ignore && setResult({ key: reloadCount, data: null, error: getErrorMessage(err) }));
-    return () => {
-      ignore = true;
-    };
-  }, [reloadCount]);
+  const { data, error, loading } = useLoader(reloadCount, fetchDashboard);
 
   // Any action (accept, mark returned, pause...) changes several numbers: reload everything.
   const reload = () => setReloadCount((n) => n + 1);
 
   // Keep showing the previous data while reloading, so the page doesn't flash.
-  const data = result.data;
   if (!data) {
-    return result.error && !loading ? <Alert>{result.error}</Alert> : <Spinner label="Loading your dashboard..." />;
+    return error ? <Alert>{error}</Alert> : <Spinner label="Loading your dashboard..." />;
   }
 
   const { owner, renter } = data.stats;
-  const firstName = user.name.split(' ')[0];
 
   return (
     <div className={`dashboard ${loading ? 'is-refreshing' : ''}`}>
       <div className="dash-header">
         <div>
-          <h1>Hi, {firstName} 👋</h1>
+          <h1>Hi, {firstName(user.name)} 👋</h1>
           <p className="text-muted">Here&apos;s what&apos;s happening with your rentals.</p>
         </div>
         <Link to="/items/new" className="btn btn--primary">

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { updateBookingStatus } from '../../api/bookings';
-import { getErrorMessage } from '../../api/axios';
-import { formatPrice } from '../../utils/format';
+import { useAction } from '../../hooks/useAction';
+import { firstName, formatPrice } from '../../utils/format';
 import { formatRange, todayKey } from '../../utils/dates';
 import ItemImage from '../items/ItemImage';
 import Alert from '../ui/Alert';
@@ -38,8 +38,8 @@ function actionsFor(booking, view) {
 // One booking with the actions available to the current user.
 // view: 'owner' (I own the item) or 'renter' (I'm renting it).
 export default function BookingCard({ booking, view, onChanged }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { pending, error, run } = useAction();
+  const busy = pending !== null;
   // The other party: owners see the renter, renters see the owner.
   const other = view === 'owner' ? booking.renter : booking.owner;
   const item = booking.item; // null if the listing was deleted later
@@ -47,18 +47,12 @@ export default function BookingCard({ booking, view, onChanged }) {
   // Renters review completed rentals once, while the listing still exists.
   const canReview = view === 'renter' && booking.status === 'completed' && !booking.reviewed && item;
 
-  const act = async ({ status, confirm }) => {
-    if (confirm && !window.confirm(confirm)) return;
-    setBusy(true);
-    setError('');
-    try {
+  // Stays busy after success: the parent reloads the list, replacing this card.
+  const act = ({ status, confirm }) =>
+    run(async () => {
       await updateBookingStatus(booking._id, status);
       onChanged();
-    } catch (err) {
-      setError(getErrorMessage(err));
-      setBusy(false);
-    }
-  };
+    }, { confirm, keepBusy: true });
 
   const title = item ? <Link to={`/items/${item._id}`}>{booking.itemTitle}</Link> : booking.itemTitle;
 
@@ -99,7 +93,7 @@ export default function BookingCard({ booking, view, onChanged }) {
         {/* The server only includes contact details once a booking is accepted. */}
         {other?.email && (
           <p className="booking-card__contact">
-            Contact {other.name.split(' ')[0]}: <a href={`mailto:${other.email}`}>{other.email}</a>
+            Contact {firstName(other.name)}: <a href={`mailto:${other.email}`}>{other.email}</a>
             {other.phone && ` · ${other.phone}`}
           </p>
         )}

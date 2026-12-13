@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { getErrorMessage, getFieldErrors } from '../api/axios';
+import { useForm } from '../hooks/useForm';
 import { validateRegister } from '../utils/validation';
 import FormField from '../components/ui/FormField';
 import Alert from '../components/ui/Alert';
@@ -10,32 +9,14 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const location = useLocation();
 
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
-  const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setServerError('');
-
-    const clientErrors = validateRegister(form);
-    setErrors(clientErrors);
-    if (Object.keys(clientErrors).length > 0) return;
-
-    setSubmitting(true);
-    try {
-      const { name, email, password } = form; // confirmPassword stays in the browser
-      // On success <GuestRoute> redirects (see App.jsx); this page unmounts.
+  const { values: form, errors, status, submitting, handleChange, handleSubmit } = useForm({
+    initialValues: { name: '', email: '', password: '', confirmPassword: '' },
+    validate: validateRegister,
+    // confirmPassword stays in the browser. On success <GuestRoute> redirects (see App.jsx).
+    onSubmit: async ({ name, email, password }) => {
       await register({ name, email, password });
-    } catch (err) {
-      setErrors(getFieldErrors(err));
-      setServerError(getErrorMessage(err));
-      setSubmitting(false);
-    }
-  };
+    },
+  });
 
   return (
     <section className="auth-page">
@@ -44,7 +25,7 @@ export default function RegisterPage() {
         <p className="text-muted">One account to rent items and list your own.</p>
 
         <form className="form" onSubmit={handleSubmit} noValidate>
-          <Alert>{serverError}</Alert>
+          <Alert type={status.type}>{status.message}</Alert>
           <FormField
             label="Full name"
             name="name"

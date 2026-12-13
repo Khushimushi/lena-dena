@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { deleteItem, fetchItem, updateItem } from '../api/items';
-import { getErrorMessage } from '../api/axios';
+import { useAction } from '../hooks/useAction';
+import { useLoader } from '../hooks/useLoader';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories } from '../hooks/useCategories';
 import { CONDITION_LABELS, formatMonthYear, formatPrice } from '../utils/format';
@@ -10,6 +11,7 @@ import BookingPanel from '../components/bookings/BookingPanel';
 import ItemReviews from '../components/reviews/ItemReviews';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
+import Avatar from '../components/ui/Avatar';
 
 function Gallery({ item }) {
   const [active, setActive] = useState(0);
@@ -43,33 +45,23 @@ function Gallery({ item }) {
 
 function OwnerActions({ item, onChange }) {
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { pending, error, run } = useAction();
+  const busy = pending !== null;
 
-  const toggleActive = async () => {
-    setBusy(true);
-    setError('');
-    try {
+  const toggleActive = () =>
+    run(async () => {
       const updated = await updateItem(item._id, { isActive: !item.isActive });
       onChange({ ...item, isActive: updated.isActive });
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
-  const handleDelete = async () => {
-    if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
-    setBusy(true);
-    try {
-      await deleteItem(item._id);
-      navigate('/', { replace: true });
-    } catch (err) {
-      setError(getErrorMessage(err));
-      setBusy(false);
-    }
-  };
+  const handleDelete = () =>
+    run(
+      async () => {
+        await deleteItem(item._id);
+        navigate('/', { replace: true });
+      },
+      { confirm: `Delete "${item.title}"? This cannot be undone.`, keepBusy: true }
+    );
 
   return (
     <div className="card side-card">
@@ -104,23 +96,9 @@ export default function ItemDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const { labelFor } = useCategories();
-  // Same pattern as BrowsePage: the stored result remembers which id it's for,
-  // so navigating to another item shows the spinner instead of stale data.
-  const [state, setState] = useState({ id: null, item: null, error: '' });
-  const isCurrent = state.id === id;
-  const item = isCurrent ? state.item : null;
-  const error = isCurrent ? state.error : '';
-  const setItem = (next) => setState((prev) => ({ ...prev, item: next }));
-
-  useEffect(() => {
-    let ignore = false;
-    fetchItem(id)
-      .then((data) => !ignore && setState({ id, item: data, error: '' }))
-      .catch((err) => !ignore && setState({ id, item: null, error: getErrorMessage(err) }));
-    return () => {
-      ignore = true;
-    };
-  }, [id]);
+  const { data, error, loading, setData: setItem } = useLoader(id, () => fetchItem(id));
+  // Hide the previous item while the next one loads, so the page never shows stale data.
+  const item = loading ? null : data;
 
   if (error) {
     return (
@@ -171,9 +149,7 @@ export default function ItemDetailsPage() {
           <ItemReviews key={item._id} itemId={item._id} />
 
           <div className="card owner-card">
-            <div className="avatar avatar--md">
-              {item.owner.avatarUrl ? <img src={item.owner.avatarUrl} alt="" /> : item.owner.name.charAt(0)}
-            </div>
+            <Avatar user={item.owner} size="md" />
             <div>
               <strong>{item.owner.name}</strong>
               <p className="text-muted">

@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { getErrorMessage, getFieldErrors } from '../api/axios';
+import { useForm } from '../hooks/useForm';
 import { validateLogin } from '../utils/validation';
 import FormField from '../components/ui/FormField';
 import Alert from '../components/ui/Alert';
@@ -10,33 +9,15 @@ export default function LoginPage() {
   const { login } = useAuth();
   const location = useLocation();
 
-  const [form, setForm] = useState({ email: '', password: '' });
-  const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setServerError('');
-
-    const clientErrors = validateLogin(form);
-    setErrors(clientErrors);
-    if (Object.keys(clientErrors).length > 0) return;
-
-    setSubmitting(true);
-    try {
-      // On success the user is set in AuthProvider and <GuestRoute> redirects
-      // (back to the page that required login, if there was one).
-      // This component unmounts, so only reset `submitting` on failure.
-      await login(form);
-    } catch (err) {
-      setErrors(getFieldErrors(err));
-      setServerError(getErrorMessage(err));
-      setSubmitting(false);
-    }
-  };
+  const { values: form, errors, status, submitting, handleChange, handleSubmit } = useForm({
+    initialValues: { email: '', password: '' },
+    validate: validateLogin,
+    // On success the user is set in AuthProvider and <GuestRoute> redirects
+    // (back to the page that required login, if there was one).
+    onSubmit: async (values) => {
+      await login(values);
+    },
+  });
 
   return (
     <section className="auth-page">
@@ -45,7 +26,7 @@ export default function LoginPage() {
         <p className="text-muted">Log in to rent or lend items.</p>
 
         <form className="form" onSubmit={handleSubmit} noValidate>
-          <Alert>{serverError}</Alert>
+          <Alert type={status.type}>{status.message}</Alert>
           <FormField
             label="Email"
             name="email"

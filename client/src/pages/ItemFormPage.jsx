@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createItem, fetchItem, updateItem } from '../api/items';
-import { getErrorMessage, getFieldErrors } from '../api/axios';
+import { getErrorMessage } from '../api/axios';
+import { useForm } from '../hooks/useForm';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories } from '../hooks/useCategories';
 import { CONDITION_LABELS } from '../utils/format';
@@ -29,19 +30,33 @@ export default function ItemFormPage() {
   const { user } = useAuth();
   const { categories, conditions } = useCategories();
 
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    category: '',
-    condition: 'good',
-    pricePerDay: '',
-    city: user.city || '',
-    images: [],
+  const {
+    values: form,
+    setValues: setForm,
+    errors,
+    status,
+    setStatus,
+    submitting: saving,
+    handleChange,
+    handleSubmit,
+  } = useForm({
+    initialValues: {
+      title: '',
+      description: '',
+      category: '',
+      condition: 'good',
+      pricePerDay: '',
+      city: user.city || '',
+      images: [],
+    },
+    validate: validateItem,
+    onSubmit: async (values) => {
+      const payload = { ...values, pricePerDay: Number(values.pricePerDay) };
+      const saved = isEdit ? await updateItem(id, payload) : await createItem(payload);
+      navigate(`/items/${saved._id}`);
+    },
   });
-  const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(isEdit);
-  const [saving, setSaving] = useState(false);
 
   // Edit mode: load the item and make sure it belongs to the current user.
   useEffect(() => {
@@ -64,33 +79,12 @@ export default function ItemFormPage() {
           images: item.images,
         });
       })
-      .catch((err) => !ignore && setServerError(getErrorMessage(err)))
+      .catch((err) => !ignore && setStatus({ type: 'error', message: getErrorMessage(err) }))
       .finally(() => !ignore && setLoading(false));
     return () => {
       ignore = true;
     };
-  }, [id, isEdit, navigate, user._id]);
-
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setServerError('');
-    const clientErrors = validateItem(form);
-    setErrors(clientErrors);
-    if (Object.keys(clientErrors).length > 0) return;
-
-    setSaving(true);
-    try {
-      const payload = { ...form, pricePerDay: Number(form.pricePerDay) };
-      const saved = isEdit ? await updateItem(id, payload) : await createItem(payload);
-      navigate(`/items/${saved._id}`);
-    } catch (err) {
-      setErrors(getFieldErrors(err));
-      setServerError(getErrorMessage(err));
-      setSaving(false);
-    }
-  };
+  }, [id, isEdit, navigate, user._id, setForm, setStatus]);
 
   if (loading) return <Spinner label="Loading listing..." />;
 
@@ -100,7 +94,7 @@ export default function ItemFormPage() {
       <p className="text-muted">Clear photos and an honest description get more bookings.</p>
 
       <form className="card form" onSubmit={handleSubmit} noValidate>
-        <Alert>{serverError}</Alert>
+        <Alert type={status.type}>{status.message}</Alert>
 
         <ImageUploader
           value={form.images}

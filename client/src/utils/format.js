@@ -9,6 +9,11 @@ export function formatPrice(amount) {
   return inr.format(amount ?? 0);
 }
 
+// "Priya Sharma" -> "Priya"
+export function firstName(fullName) {
+  return fullName.split(' ')[0];
+}
+
 // "2026-12-13T..." -> "13 Dec 2026"
 export function formatDate(value) {
   return new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
