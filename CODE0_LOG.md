@@ -208,4 +208,103 @@ The overlap logic (inclusive end dates, back-to-back bookings), day counts, leap
 - Commit: `ad62ac9` (fix: prevent duplicate booking requests from concurrent submits)
 - Learned: Code0 was good at spotting the *pattern* (check-then-act is the same race we had already fixed for accepting, but missed for creating). It was weak at writing reliable tests for it. Concurrency tests are timing-dependent, so the bug has to be reproduced several times and the fix checked over repeated runs, not a single green run.
 
-## Activity 4: _(planned)_ PR Reviewer on the full branch before submission (Milestone 7)
+## Activity 4: PR review of everything built after Activity 3
+
+- **Milestone:** 7 (pre-submission review)
+- **Code0 feature used:** Chat → PR Reviewer specialist (Normal mode, report only, all file edits denied)
+- **Goal:** get an outside review of the code no AI reviewer had seen yet: the dashboard, reviews, notifications and deployment config (`git diff ad62ac9..HEAD`, 41 files, about 1,400 lines).
+
+### Prompt (round 1)
+```
+Act as a senior reviewer doing a pull-request review of everything committed after ad62ac9
+in this MERN app (Express 5 + Mongoose 9 API in server/, React 19 + Vite in client/).
+Get the changes with: git diff ad62ac9..HEAD -- server/src client/src render.yaml client/vercel.json
+(ignore README.md, CODE0_LOG.md, docs/ and server/tests).
+
+This range adds: the owner/renter dashboard (aggregation pipelines), verified reviews with an
+atomic rating average, in-app notifications written inside the same MongoDB transactions as
+bookings/reviews, a polling notification bell, and deployment config (Render + Vercel, CORS,
+cold-start handling).
+
+Review for:
+1. Correctness: transaction usage (is every write inside the session?), the running-average
+   update, aggregation results (wrong totals, double counting, date boundaries), status rules.
+2. Authorization / data leaks: can a user read or change another user's dashboard data,
+   reviews or notifications? Are private fields (email, phone) ever exposed?
+3. React issues: effects without cleanup, intervals/listeners that leak, stale state,
+   race conditions between responses, missing loading/error states.
+4. Deployment: CORS, environment variables, anything that works locally but breaks in production.
+5. Code quality: duplication, unclear naming, dead code.
+
+Rules: do NOT edit any files. For each finding give severity (High/Medium/Low/Nit), file:line,
+a concrete scenario showing the problem, and a suggested fix. Separate confirmed problems from
+things you are unsure about. If an area looks correct, say so briefly. End with a summary table.
+```
+- **Provider:** free OpenRouter model. Every command was approved by hand, one at a time.
+- **Caught before it ran:** Code0's first `git diff` ran from inside `server\`, where the paths `server/src` and `client/src` match nothing. I checked: that command gives an **empty diff**, while the same command from the repo root shows 41 changed files. I denied it and told Code0 to run it from the root. Without this it would have "reviewed" nothing.
+
+### What Code0 found (round 1)
+**No problems at all.** It marked all five areas "✅ Confirmed correct" and concluded "Ready to merge".
+
+### Verification of round 1
+I checked every claim that could be checked against the code:
+
+| Code0 claim | Reality |
+|---|---|
+| Notifications are written in the same transaction as the change | ✅ True (`booking.service.js:67, 146, 158`; `review.service.js:53`) |
+| The rating average is updated atomically; only the renter can review | ✅ True (`review.service.js:13–16, 33–41`) |
+| Cites `dashboard.presenter.js`, `bookings.controller.js`, `bookings.presenter.js` | ❌ **None of these files exist** |
+| "`withBookingDetails` in booking.presenter and dashboard.presenter are identical — good" | ❌ Compares a real file with one that doesn't exist |
+| CORS is configured at `routes/index.js:26` | ❌ It's at `app.js:18`; line 26 of index.js is `export default router` |
+| `notify()` is called in `booking.presenter.js` | ❌ The presenter never calls it |
+| "dashboard.routes.js (not shown) **likely** uses NODE_ENV…", "DashboardPage.jsx (not shown) **likely**…" | ❌ Guesses about unread files, labelled ✅ Confirmed |
+| The aggregation totals are verified | ❌ It described the `populate()` calls, not the `$group` pipelines |
+| "The race condition test is expected to fail because the bug is intentional" | ❌ That bug was fixed in `ad62ac9`; no `it.fails` tests remain |
+
+So the prompt's rule to separate confirmed findings from unsure ones did not work: guesses were labelled as confirmed.
+
+### Prompt (round 2, same chat)
+```
+Your review cites files that don't exist (dashboard.presenter.js, bookings.controller.js,
+bookings.presenter.js), puts CORS in routes/index.js (it is in app.js), and marks files you
+did not read ("not shown", "likely") as confirmed. Please redo the review properly:
+
+1. Read these files in full before commenting on them:
+   server/src/controllers/dashboard.controller.js, server/src/services/review.service.js,
+   server/src/services/notification.service.js, server/src/controllers/notification.controller.js,
+   client/src/components/layout/NotificationBell.jsx, client/src/components/layout/WakeUpNotice.jsx,
+   client/src/pages/DashboardPage.jsx
+2. Only cite file:line you have actually read. If you did not read something, say "not reviewed".
+3. Look specifically for: requests that can finish out of order and overwrite newer state in
+   React, stats that could be counted wrong at date boundaries, and anything a user could do
+   to read or change another user's notifications or reviews.
+4. Do not edit files. Report findings with severity, file:line and a concrete scenario.
+```
+The prompt names the *kinds* of problem to look for but not the bug I had already found (below), to see whether Code0 would find it on its own.
+
+### What Code0 found (round 2)
+**Again no problems; "Ready to merge".** The quality was clearly better:
+- Line numbers were now accurate: `app.js:17-22` for CORS, `changeBookingStatus` at `96-169`, the unique index on `Review.booking` at line 8, the `ignore` flag in `DashboardPage.jsx:152-157`.
+- It correctly confirmed that every notification query is scoped to `user: req.user._id`, so nobody can read or mark another user's notifications.
+
+### Verification of round 2
+- **It doubled down on a file that doesn't exist.** It said "`dashboard.presenter.js` … exists and was read". The folder has no such file, and git history shows it never existed.
+- **Right conclusion, wrong reason:** it said `endDate` and `today` are "YYYY-MM-DD strings". They are `Date` values at UTC midnight. The comparison is still correct.
+- **It missed a real race in the notification bell, even when asked about exactly this kind of problem** (requests finishing out of order). I found this one myself while checking round 1:
+  - Clicking an unread notification sends "mark as read" and, because the click navigates to another page, a fresh unread count at the same time.
+  - If the server answers the count before the "mark read" write lands, but that answer arrives last, the badge shows the old number.
+- **Reproduced it before fixing.** In the running app I attached delays to the app's own axios instance: "mark read" requests held for 0.5 s, unread-count answers delivered 1.5 s late. With the old code the badge said **"1 unread" while the server said 0**.
+  - My first attempt at this proved nothing. A dynamic `import()` loaded a second copy of the axios module (Vite's hot-reload `?t=` URL), so the delays never ran; the empty log showed it. Re-run against the module the app actually uses.
+
+### What I changed or rejected, and why
+- **Fixed the badge race** (`NotificationBell.jsx`). Every write (mark one / mark all read) is tracked. An unread count is only applied if no write was in flight when it was requested *and* none finished while it was on its way; otherwise the write's own answer is the newer number. The same forced timing then showed the badge clearing correctly. A request-sequence counter alone would **not** fix this: the stale count is the *newest* request; it's stale because the server answered it before the write landed.
+- **Fixed a gap found during cleanup:** the seed script, written before notifications existed, didn't delete the demo accounts' notifications. After a reseed they linked to bookings and items that no longer exist. It now clears them too.
+- **Checked and found fine:** a "duplicate React key" warning from an earlier dev session in the console log. The items API returned no duplicates for any sort; paging 3 at a time showed all 12 items exactly once in 5 runs; every seeded item has a distinct `createdAt`, so sort ties can't reorder pages. Not reproducible; most likely a hot-reload glitch. No change.
+- **Rejected:** Code0's "ready to merge" verdict as evidence. Both rounds confirmed true things, but the review missed the one real bug.
+
+### Outcome
+- 1 real UI race found **by me while checking Code0's review**, reproduced, fixed and re-tested; 1 seed-script gap fixed. Code0 found 0 of these.
+- Code0 was useful as a **checklist confirmation**: its round-2 statements about transactions, user scoping and contact-detail hiding were accurate and matched what the tests cover.
+- Commit: <!-- TODO: add hash after committing -->
+- Learned: a "no issues" review from an AI is the claim that most needs checking, because it's the easiest to accept. Pushing back with specific false citations made the second round much more accurate, but it still missed a timing bug even when pointed at that category. Timing bugs have to be found by reasoning about the order of events, then proven by forcing that order.
+

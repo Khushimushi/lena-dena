@@ -269,13 +269,14 @@ Two AI tools were used, in different roles.
 
 **Claude Code (Anthropic), as a pair programmer.** It was used to plan the milestones, propose designs, write and explain the code feature by feature, run the tests and check each feature in a browser. Decisions on scope and trade-offs were made by me (for example: cutting payments, storing photos in MongoDB, polling instead of WebSockets), and I reviewed and committed each milestone myself.
 
-**Code0 (VS Code extension), as an independent reviewer and tester.** It was used for 3 documented activities. Each one recorded what it found, what was **independently verified** (reproduced with tests, mutation checks, reading the code), and what was accepted or rejected. Full details are in **[CODE0_LOG.md](CODE0_LOG.md)**.
+**Code0 (VS Code extension), as an independent reviewer and tester.** It was used for 4 documented activities. Each one recorded what it found, what was **independently verified** (reproduced with tests, mutation checks, reading the code), and what was accepted or rejected. Full details are in **[CODE0_LOG.md](CODE0_LOG.md)**.
 
 | # | Code0 activity | Result |
 |---|---|---|
 | 1 | **Security review** of authentication | 8 findings. 5 fixed test-first (incl. a HIGH: old tokens stayed valid after a password change), 1 deferred, 1 accepted, 1 rejected with reasons. I implemented HIGH-1 with a `tokenVersion` counter instead of Code0's timestamp suggestion. |
 | 2 | **Test writer** for listing and upload edge cases | 15 tests added. Needed 3 drafts: the first had 5 of 12 broken or redundant tests (non-existent imports, wrong expectations). A mutation check proved the final tests catch real regressions. |
 | 3 | **Bug hunter** on bookings | Found a **real race condition** (double-submit created duplicate requests), reproduced 9/10 times and fixed with a transaction. Rejected Code0's suggested unique index, which would have blocked legitimate bookings for different dates. |
+| 4 | **PR review** of everything built after Activity 3 (41 files) | Code0 said "ready to merge" twice. Checking showed round 1 cited files that don't exist and labelled guesses as confirmed. I pushed back and round 2 was accurate, but **still missed a real race** in the notification badge. I found it myself, reproduced it by forcing the request timing, and fixed it. |
 
 **Lesson:** AI output was treated like a colleague's pull request. Its claims were reproduced before being acted on, its tests had to fail against broken code before they were trusted, and its suggestions were weighed against the design rather than applied as given.
 
