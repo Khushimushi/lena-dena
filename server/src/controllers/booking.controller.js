@@ -3,32 +3,7 @@ import { Item } from '../models/Item.js';
 import { ApiError } from '../utils/ApiError.js';
 import { toDateOnlyString, todayDateOnly } from '../utils/dates.js';
 import { changeBookingStatus, createBookingRequest } from '../services/booking.service.js';
-
-// Contact details are only shared once the owner has accepted: before that,
-// neither side can see the other's email or phone.
-const CONTACT_VISIBLE = ['accepted', 'completed'];
-const PARTY_FIELDS = 'name avatarUrl city email phone';
-
-function serialize(booking) {
-  const json = booking.toJSON ? booking.toJSON() : booking;
-  json.startDate = toDateOnlyString(new Date(json.startDate));
-  json.endDate = toDateOnlyString(new Date(json.endDate));
-  if (!CONTACT_VISIBLE.includes(json.status)) {
-    for (const party of [json.renter, json.owner]) {
-      if (party && typeof party === 'object') {
-        delete party.email;
-        delete party.phone;
-      }
-    }
-  }
-  return json;
-}
-
-const withDetails = (query) =>
-  query
-    .populate('item', 'title images city pricePerDay category isActive')
-    .populate('renter', PARTY_FIELDS)
-    .populate('owner', PARTY_FIELDS);
+import { serializeBooking as serialize, withBookingDetails as withDetails } from '../services/booking.presenter.js';
 
 // POST /api/bookings  (protected)
 export async function createBooking(req, res) {

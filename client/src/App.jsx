@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import BookingsPage from './pages/BookingsPage';
+import DashboardPage from './pages/DashboardPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // All client-side routes live here. Pages render inside <Layout />.
@@ -19,7 +20,7 @@ export default function App() {
         <Route path="/items/:id" element={<ItemDetailsPage />} />
 
         {/* Only for logged-out visitors. After success they're redirected. */}
-        <Route element={<GuestRoute />}>
+        <Route element={<GuestRoute defaultTo="/dashboard" />}>
           <Route path="/login" element={<LoginPage />} />
         </Route>
         <Route element={<GuestRoute defaultTo="/profile" />}>
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/items/new" element={<ItemFormPage />} />
           <Route path="/items/:id/edit" element={<ItemFormPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

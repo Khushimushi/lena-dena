@@ -110,12 +110,19 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
   | pending | cancelled | renter | |
   | accepted | cancelled | owner or renter | only before the start date |
   | accepted | completed | owner ("mark as returned") | only once the rental has started |
-- **No double bookings, even under a race.** Accepting runs in a MongoDB transaction that re-checks for overlaps and writes to the item, so two simultaneous acceptances for the same item conflict and MongoDB retries one, which then sees the clash. A test fires two accepts at once and expects exactly one to win. Removing the protection makes that test fail (both get accepted)
+- **No double bookings, even under a race.** Accepting runs in a MongoDB transaction that re-checks for overlaps and writes to the item, so two simultaneous acceptances for the same item conflict and MongoDB retries one, which then sees the clash. A test fires two accepts at once and expects exactly one to win. Removing the protection makes that test fail (both get accepted). Creating a request uses the same transaction, so a double-click can't create two identical requests (a bug found by Code0's bug hunt; see `CODE0_LOG.md`)
 - Accepting a request automatically declines other pending requests for overlapping dates
 - Dates are calendar days (`YYYY-MM-DD`, both ends inclusive, so 14–16 Dec = 3 days) stored at UTC midnight, so they never shift with time zones; "today" is India time
 - Contact details (email, phone) are only shared between renter and owner once a booking is accepted
 - Bookings page with "My rentals" / "Requests for my items" views and status filters
 - Listings with pending or upcoming bookings can't be deleted (pause instead); past bookings keep the item title if the listing is deleted later
+
+### Dashboard (Milestone 5)
+- One page for both sides of the marketplace, and where you land after logging in
+- Stat cards: requests waiting for your answer, upcoming bookings on your items, earnings (completed) plus confirmed income (accepted), your own upcoming rentals
+- Action lists: **Needs your response** (accept/decline inline), **Out on rent** (items with a renter now, flagged *overdue* after the end date; mark as returned), **Your upcoming rentals**
+- Listings table with per-item pending/upcoming counts and earnings, plus edit and pause/resume; it turns into stacked cards on mobile
+- Served by a single `GET /api/dashboard` call. Counts and sums are computed by MongoDB aggregation pipelines (`$group` + `$cond`), not by loading every booking into Node, and every query is scoped to the logged-in user
 
 ## Known limitations
 - **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
@@ -155,6 +162,7 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 | GET | `/api/bookings` | ✔ | `role=renter` (my rentals) or `role=owner` (requests for my items), optional `status` |
 | GET | `/api/bookings/:id` | renter/owner | One booking |
 | PATCH | `/api/bookings/:id/status` | renter/owner | `{ status: accepted \| rejected \| cancelled \| completed, note? }` |
+| GET | `/api/dashboard` | ✔ | Stats, per-listing booking counts/earnings, and action lists for the current user |
 
 ## API response format
 
