@@ -14,9 +14,7 @@ export default function LoginPage() {
     validate: validateLogin,
     // On success the user is set in AuthProvider and <GuestRoute> redirects
     // (back to the page that required login, if there was one).
-    onSubmit: async (values) => {
-      await login(values);
-    },
+    onSubmit: login,
   });
 
   return (

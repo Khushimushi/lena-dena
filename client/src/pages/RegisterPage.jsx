@@ -13,9 +13,7 @@ export default function RegisterPage() {
     initialValues: { name: '', email: '', password: '', confirmPassword: '' },
     validate: validateRegister,
     // confirmPassword stays in the browser. On success <GuestRoute> redirects (see App.jsx).
-    onSubmit: async ({ name, email, password }) => {
-      await register({ name, email, password });
-    },
+    onSubmit: ({ name, email, password }) => register({ name, email, password }),
   });
 
   return (

@@ -4,11 +4,11 @@ import { getErrorMessage, getFieldErrors } from '../api/axios';
 // The submit flow every form in the app shares:
 //   check in the browser first (`validate`) -> stop if anything is wrong -> send (`onSubmit`)
 //   -> on failure, show the server's per-field errors next to the fields and its message on top.
-// `onSubmit` may return a success message to show (e.g. "Profile saved.").
+// `successMessage` (optional) is shown after a successful submit, e.g. "Profile saved.".
 //
 // const { values, errors, status, submitting, handleChange, handleSubmit } =
-//   useForm({ initialValues, validate, onSubmit });
-export function useForm({ initialValues, validate, onSubmit }) {
+//   useForm({ initialValues, validate, onSubmit, successMessage });
+export function useForm({ initialValues, validate, onSubmit, successMessage }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: '', message: '' }); // shown in an <Alert>
@@ -29,9 +29,8 @@ export function useForm({ initialValues, validate, onSubmit }) {
 
     setSubmitting(true);
     try {
-      const success = await onSubmit(values);
-      // Only text is a message: login() resolves with the user object, which must not be shown.
-      if (typeof success === 'string') setStatus({ type: 'success', message: success });
+      await onSubmit(values);
+      if (successMessage) setStatus({ type: 'success', message: successMessage });
     } catch (err) {
       setErrors(getFieldErrors(err));
       setStatus({ type: 'error', message: getErrorMessage(err) });
@@ -40,5 +39,5 @@ export function useForm({ initialValues, validate, onSubmit }) {
     }
   };
 
-  return { values, setValues, errors, status, setStatus, submitting, handleChange, handleSubmit };
+  return { values, setValues, errors, status, submitting, handleChange, handleSubmit };
 }

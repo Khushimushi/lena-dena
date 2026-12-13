@@ -17,10 +17,8 @@ function ProfileForm() {
       bio: user.bio || '',
       avatarUrl: user.avatarUrl || '',
     },
-    onSubmit: async (values) => {
-      updateUser(await updateProfile(values));
-      return 'Profile saved.';
-    },
+    onSubmit: async (values) => updateUser(await updateProfile(values)),
+    successMessage: 'Profile saved.',
   });
 
   return (
@@ -74,8 +72,8 @@ function PasswordForm() {
     onSubmit: async ({ currentPassword, newPassword }) => {
       setSession(await changePassword({ currentPassword, newPassword })); // the server issues a fresh token
       setValues(empty);
-      return 'Password updated.';
     },
+    successMessage: 'Password updated.',
   });
 
   return (

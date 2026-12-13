@@ -38,8 +38,7 @@ function actionsFor(booking, view) {
 // One booking with the actions available to the current user.
 // view: 'owner' (I own the item) or 'renter' (I'm renting it).
 export default function BookingCard({ booking, view, onChanged }) {
-  const { pending, error, run } = useAction();
-  const busy = pending !== null;
+  const { busy, error, run } = useAction();
   // The other party: owners see the renter, renters see the owner.
   const other = view === 'owner' ? booking.renter : booking.owner;
   const item = booking.item; // null if the listing was deleted later
@@ -47,12 +46,12 @@ export default function BookingCard({ booking, view, onChanged }) {
   // Renters review completed rentals once, while the listing still exists.
   const canReview = view === 'renter' && booking.status === 'completed' && !booking.reviewed && item;
 
-  // Stays busy after success: the parent reloads the list, replacing this card.
+  // On success the parent reloads the list with the new status.
   const act = ({ status, confirm }) =>
     run(async () => {
       await updateBookingStatus(booking._id, status);
       onChanged();
-    }, { confirm, keepBusy: true });
+    }, { confirm });
 
   const title = item ? <Link to={`/items/${item._id}`}>{booking.itemTitle}</Link> : booking.itemTitle;
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createBooking, fetchAvailability } from '../../api/bookings';
-import { getErrorMessage } from '../../api/axios';
+import { useAction } from '../../hooks/useAction';
 import { useAuth } from '../../hooks/useAuth';
 import { daysInclusive, formatRange } from '../../utils/dates';
 import { formatPrice } from '../../utils/format';
@@ -14,8 +14,7 @@ export default function BookingPanel({ item }) {
   const [booked, setBooked] = useState([]);
   const [range, setRange] = useState({ start: null, end: null });
   const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const { busy: submitting, error, run } = useAction();
   const [sent, setSent] = useState(null); // the created booking
 
   const loadAvailability = useCallback(
@@ -34,28 +33,26 @@ export default function BookingPanel({ item }) {
   const days = range.start && range.end ? daysInclusive(range.start, range.end) : 0;
   const total = days * item.pricePerDay;
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitting(true);
-    setError('');
-    try {
-      const booking = await createBooking({
-        itemId: item._id,
-        startDate: range.start,
-        endDate: range.end,
-        message: message.trim() || undefined,
-      });
-      setSent(booking);
-    } catch (err) {
-      setError(getErrorMessage(err));
-      // Someone may have just booked these dates: refresh the calendar.
-      if (err.response?.status === 409) {
-        loadAvailability();
-        setRange({ start: null, end: null });
+    run(async () => {
+      try {
+        const booking = await createBooking({
+          itemId: item._id,
+          startDate: range.start,
+          endDate: range.end,
+          message: message.trim() || undefined,
+        });
+        setSent(booking);
+      } catch (err) {
+        // Someone may have just booked these dates: refresh the calendar.
+        if (err.response?.status === 409) {
+          loadAvailability();
+          setRange({ start: null, end: null });
+        }
+        throw err; // useAction shows the message
       }
-    } finally {
-      setSubmitting(false);
-    }
+    });
   };
 
   if (sent) {

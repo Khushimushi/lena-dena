@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { createItem, fetchItem, updateItem } from '../api/items';
-import { getErrorMessage } from '../api/axios';
 import { useForm } from '../hooks/useForm';
+import { useLoader } from '../hooks/useLoader';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories } from '../hooks/useCategories';
 import { CONDITION_LABELS } from '../utils/format';
@@ -23,8 +22,24 @@ function validateItem(form) {
 }
 
 // One page for both "List an item" (/items/new) and "Edit" (/items/:id/edit).
+// Each listing gets its own fresh form (key), and "new" is a different component, so
+// going from an edit page to "List an item" never carries the old listing's values over.
 export default function ItemFormPage() {
   const { id } = useParams();
+  return id ? <EditItem key={id} id={id} /> : <ItemForm />;
+}
+
+// Edit mode: load the listing first; only its owner may edit it.
+function EditItem({ id }) {
+  const { user } = useAuth();
+  const { data: item, error, loading } = useLoader(id, () => fetchItem(id));
+
+  if (loading) return <Spinner label="Loading listing..." />;
+  if (item && item.owner._id !== user._id) return <Navigate to={`/items/${id}`} replace />;
+  return <ItemForm id={id} item={item} loadError={error} />;
+}
+
+function ItemForm({ id, item, loadError }) {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -35,41 +50,12 @@ export default function ItemFormPage() {
     setValues: setForm,
     errors,
     status,
-    setStatus,
     submitting: saving,
     handleChange,
     handleSubmit,
   } = useForm({
-    initialValues: {
-      title: '',
-      description: '',
-      category: '',
-      condition: 'good',
-      pricePerDay: '',
-      city: user.city || '',
-      images: [],
-    },
-    validate: validateItem,
-    onSubmit: async (values) => {
-      const payload = { ...values, pricePerDay: Number(values.pricePerDay) };
-      const saved = isEdit ? await updateItem(id, payload) : await createItem(payload);
-      navigate(`/items/${saved._id}`);
-    },
-  });
-  const [loading, setLoading] = useState(isEdit);
-
-  // Edit mode: load the item and make sure it belongs to the current user.
-  useEffect(() => {
-    if (!isEdit) return;
-    let ignore = false;
-    fetchItem(id)
-      .then((item) => {
-        if (ignore) return;
-        if (item.owner._id !== user._id) {
-          navigate(`/items/${id}`, { replace: true });
-          return;
-        }
-        setForm({
+    initialValues: item
+      ? {
           title: item.title,
           description: item.description,
           category: item.category,
@@ -77,16 +63,15 @@ export default function ItemFormPage() {
           pricePerDay: String(item.pricePerDay),
           city: item.city,
           images: item.images,
-        });
-      })
-      .catch((err) => !ignore && setStatus({ type: 'error', message: getErrorMessage(err) }))
-      .finally(() => !ignore && setLoading(false));
-    return () => {
-      ignore = true;
-    };
-  }, [id, isEdit, navigate, user._id, setForm, setStatus]);
-
-  if (loading) return <Spinner label="Loading listing..." />;
+        }
+      : { title: '', description: '', category: '', condition: 'good', pricePerDay: '', city: user.city || '', images: [] },
+    validate: validateItem,
+    onSubmit: async (values) => {
+      const payload = { ...values, pricePerDay: Number(values.pricePerDay) };
+      const saved = isEdit ? await updateItem(id, payload) : await createItem(payload);
+      navigate(`/items/${saved._id}`);
+    },
+  });
 
   return (
     <section className="narrow">
@@ -94,6 +79,7 @@ export default function ItemFormPage() {
       <p className="text-muted">Clear photos and an honest description get more bookings.</p>
 
       <form className="card form" onSubmit={handleSubmit} noValidate>
+        <Alert>{loadError}</Alert>
         <Alert type={status.type}>{status.message}</Alert>
 
         <ImageUploader

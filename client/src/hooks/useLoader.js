@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '../api/axios';
 
 // Loads data whenever `key` changes, and ignores answers to requests that were
@@ -32,11 +32,7 @@ export function useLoader(key, load) {
   }, [key]);
 
   // For local updates after an action (e.g. pausing a listing) without refetching.
-  const setData = useCallback(
-    (update) =>
-      setResult((prev) => ({ ...prev, data: typeof update === 'function' ? update(prev.data) : update })),
-    []
-  );
+  const setData = (data) => setResult((prev) => ({ ...prev, data }));
 
   const loading = result.key !== key;
   return { data: result.data, error: loading ? '' : result.error, loading, setData };

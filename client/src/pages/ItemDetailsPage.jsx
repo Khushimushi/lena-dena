@@ -45,8 +45,7 @@ function Gallery({ item }) {
 
 function OwnerActions({ item, onChange }) {
   const navigate = useNavigate();
-  const { pending, error, run } = useAction();
-  const busy = pending !== null;
+  const { busy, error, run } = useAction();
 
   const toggleActive = () =>
     run(async () => {
@@ -60,7 +59,7 @@ function OwnerActions({ item, onChange }) {
         await deleteItem(item._id);
         navigate('/', { replace: true });
       },
-      { confirm: `Delete "${item.title}"? This cannot be undone.`, keepBusy: true }
+      { confirm: `Delete "${item.title}"? This cannot be undone.` }
     );
 
   return (
@@ -98,6 +97,8 @@ export default function ItemDetailsPage() {
   const { labelFor } = useCategories();
   const { data, error, loading, setData: setItem } = useLoader(id, () => fetchItem(id));
   // Hide the previous item while the next one loads, so the page never shows stale data.
+  // This also unmounts everything below (spinner), so the gallery, reviews and booking
+  // panel always start fresh on another item.
   const item = loading ? null : data;
 
   if (error) {
@@ -123,7 +124,7 @@ export default function ItemDetailsPage() {
 
       <div className="details">
         <div className="details__main">
-          <Gallery key={`gallery-${item._id}`} item={item} />
+          <Gallery item={item} />
 
           <div className="details__header">
             <span className="item-card__category">{labelFor(item.category)}</span>
@@ -145,8 +146,7 @@ export default function ItemDetailsPage() {
             <p className="details__description">{item.description}</p>
           </div>
 
-          {/* keys: start fresh (first photo, page 1) on another item; siblings need different keys */}
-          <ItemReviews key={`reviews-${item._id}`} itemId={item._id} />
+          <ItemReviews itemId={item._id} />
 
           <div className="card owner-card">
             <Avatar user={item.owner} size="md" />

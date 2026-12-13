@@ -7,6 +7,10 @@ import { notify } from './notification.service.js';
 
 // Two date ranges (inclusive) overlap when each starts on/before the other ends.
 // 14-16 Dec and 16-18 Dec overlap (both want the 16th).
+export function overlapFilter(startDate, endDate) {
+  return { startDate: { $lte: endDate }, endDate: { $gte: startDate } };
+}
+
 // Which side of the booking `user` is on: 'owner' or 'renter'. Works whether owner/renter
 // are populated documents or plain ids. Anyone else, or a missing booking, gets the same
 // 404, so a stranger can't tell whether someone else's booking exists.
@@ -15,10 +19,6 @@ export function requireBookingParty(booking, user) {
   if (booking && idOf(booking.owner).equals(user._id)) return 'owner';
   if (booking && idOf(booking.renter).equals(user._id)) return 'renter';
   throw ApiError.notFound('Booking not found');
-}
-
-export function overlapFilter(startDate, endDate) {
-  return { startDate: { $lte: endDate }, endDate: { $gte: startDate } };
 }
 
 // The server always computes the price. The client shows the same maths as a
@@ -106,14 +106,12 @@ const TRANSITIONS = {
 export async function changeBookingStatus(bookingId, user, nextStatus, note) {
   return mongoose.connection.transaction(async (session) => {
     const booking = await Booking.findById(bookingId).session(session);
-    const role = requireBookingParty(booking, user);
-    const isOwner = role === 'owner';
-    const isRenter = role === 'renter';
+    const role = requireBookingParty(booking, user); // 'owner' or 'renter'
 
     const rule = TRANSITIONS[booking.status]?.[nextStatus];
     if (!rule) throw ApiError.conflict(`A ${booking.status} booking can't be changed to ${nextStatus}`);
 
-    const allowed = rule.by === 'either' || (rule.by === 'owner' ? isOwner : isRenter);
+    const allowed = rule.by === 'either' || rule.by === role;
     if (!allowed) throw ApiError.forbidden(`Only the ${rule.by} can mark this booking ${nextStatus}`);
 
     const problem = rule.check?.(booking, todayDateOnly());
@@ -163,14 +161,14 @@ export async function changeBookingStatus(bookingId, user, nextStatus, note) {
     await booking.save({ session });
 
     // Tell the other party. Saved in this transaction: no notification for a change that rolled back.
-    const otherParty = isOwner ? booking.renter : booking.owner;
+    const otherParty = role === 'owner' ? booking.renter : booking.owner;
     await notify(session, [
       {
         type: `booking_${nextStatus}`,
         to: otherParty,
         booking,
         actor: user,
-        toOwner: !isOwner,
+        toOwner: role === 'renter',
       },
     ]);
     return booking;

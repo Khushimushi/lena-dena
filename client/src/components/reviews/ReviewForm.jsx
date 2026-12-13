@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createReview } from '../../api/reviews';
-import { getErrorMessage } from '../../api/axios';
+import { useAction } from '../../hooks/useAction';
 import { StarInput } from '../ui/StarRating';
 import Alert from '../ui/Alert';
 
@@ -8,24 +8,17 @@ import Alert from '../ui/Alert';
 export default function ReviewForm({ bookingId, onDone, onCancel }) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [noRating, setNoRating] = useState(false); // tried to post without choosing stars
+  const { busy: submitting, error, run } = useAction();
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (!rating) {
-      setError('Please choose a star rating.');
-      return;
-    }
-    setSubmitting(true);
-    setError('');
-    try {
+    setNoRating(!rating);
+    if (!rating) return;
+    run(async () => {
       await createReview({ bookingId, rating, comment: comment.trim() || undefined });
       onDone();
-    } catch (err) {
-      setError(getErrorMessage(err));
-      setSubmitting(false);
-    }
+    });
   };
 
   return (
@@ -34,7 +27,7 @@ export default function ReviewForm({ bookingId, onDone, onCancel }) {
         value={rating}
         onChange={(n) => {
           setRating(n);
-          setError('');
+          setNoRating(false);
         }}
         name={`rating-${bookingId}`}
       />
@@ -49,7 +42,7 @@ export default function ReviewForm({ bookingId, onDone, onCancel }) {
           onChange={(e) => setComment(e.target.value)}
         />
       </div>
-      <Alert>{error}</Alert>
+      <Alert>{noRating ? 'Please choose a star rating.' : error}</Alert>
       <div className="booking-card__actions">
         <button type="submit" className="btn btn--primary btn--sm" disabled={submitting}>
           {submitting ? 'Posting...' : 'Post review'}
