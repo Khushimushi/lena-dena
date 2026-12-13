@@ -39,6 +39,7 @@ const bookingSchema = new mongoose.Schema(
 
     status: { type: String, enum: BOOKING_STATUSES, default: 'pending' },
     message: { type: String, trim: true, maxlength: 500 }, // renter's note to the owner
+    reviewed: { type: Boolean, default: false }, // set when the renter leaves a review
     statusHistory: { type: [statusChangeSchema], default: [] },
   },
   { timestamps: true }

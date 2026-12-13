@@ -6,6 +6,7 @@ import { formatPrice } from '../../utils/format';
 import { formatRange, todayKey } from '../../utils/dates';
 import ItemImage from '../items/ItemImage';
 import Alert from '../ui/Alert';
+import ReviewForm from '../reviews/ReviewForm';
 
 // Which buttons each side sees. Mirrors the server's TRANSITIONS table, which
 // has the final say: hiding a button is a convenience, not the security check.
@@ -42,6 +43,9 @@ export default function BookingCard({ booking, view, onChanged }) {
   // The other party: owners see the renter, renters see the owner.
   const other = view === 'owner' ? booking.renter : booking.owner;
   const item = booking.item; // null if the listing was deleted later
+  const [reviewing, setReviewing] = useState(false);
+  // Renters review completed rentals once, while the listing still exists.
+  const canReview = view === 'renter' && booking.status === 'completed' && !booking.reviewed && item;
 
   const act = async ({ status, confirm }) => {
     if (confirm && !window.confirm(confirm)) return;
@@ -101,19 +105,29 @@ export default function BookingCard({ booking, view, onChanged }) {
         )}
 
         <Alert>{error}</Alert>
-        <div className="booking-card__actions">
-          {actionsFor(booking, view).map((action) => (
-            <button
-              key={action.status}
-              type="button"
-              className={`btn btn--sm ${action.className}`}
-              disabled={busy}
-              onClick={() => act(action)}
-            >
-              {action.label}
-            </button>
-          ))}
-        </div>
+        {reviewing ? (
+          <ReviewForm bookingId={booking._id} onDone={onChanged} onCancel={() => setReviewing(false)} />
+        ) : (
+          <div className="booking-card__actions">
+            {actionsFor(booking, view).map((action) => (
+              <button
+                key={action.status}
+                type="button"
+                className={`btn btn--sm ${action.className}`}
+                disabled={busy}
+                onClick={() => act(action)}
+              >
+                {action.label}
+              </button>
+            ))}
+            {canReview && (
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setReviewing(true)}>
+                ★ Leave a review
+              </button>
+            )}
+            {view === 'renter' && booking.reviewed && <span className="text-muted">✓ You reviewed this rental</span>}
+          </div>
+        )}
       </div>
     </article>
   );

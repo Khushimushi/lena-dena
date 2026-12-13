@@ -7,6 +7,7 @@ import { useCategories } from '../hooks/useCategories';
 import { CONDITION_LABELS, formatMonthYear, formatPrice } from '../utils/format';
 import ItemImage from '../components/items/ItemImage';
 import BookingPanel from '../components/bookings/BookingPanel';
+import ItemReviews from '../components/reviews/ItemReviews';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
 
@@ -154,7 +155,7 @@ export default function ItemDetailsPage() {
               <span className="text-muted">📍 {item.city}</span>
               {item.ratingCount > 0 && (
                 <span>
-                  ★ {item.ratingAverage.toFixed(1)} ({item.ratingCount} reviews)
+                  ★ {item.ratingAverage.toFixed(1)} ({item.ratingCount} {item.ratingCount === 1 ? 'review' : 'reviews'})
                 </span>
               )}
               {!item.isActive && <span className="badge badge--muted">Paused</span>}
@@ -165,6 +166,9 @@ export default function ItemDetailsPage() {
             <h2>About this item</h2>
             <p className="details__description">{item.description}</p>
           </div>
+
+          {/* key: start fresh (page 1) when navigating to another item */}
+          <ItemReviews key={item._id} itemId={item._id} />
 
           <div className="card owner-card">
             <div className="avatar avatar--md">

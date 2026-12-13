@@ -1,4 +1,4 @@
-// Fills the database with demo users and listings.
+// Fills the database with demo users, listings and reviewed past rentals.
 //   npm run seed --prefix server
 // Safe to re-run: it only replaces data belonging to the demo accounts below.
 import { env } from '../src/config/env.js';
@@ -6,6 +6,8 @@ import { connectDB, disconnectDB } from '../src/config/db.js';
 import { User } from '../src/models/User.js';
 import { Item } from '../src/models/Item.js';
 import { Booking } from '../src/models/Booking.js';
+import { Review } from '../src/models/Review.js';
+import { addDays, todayDateOnly } from '../src/utils/dates.js';
 import { deleteImages } from '../src/services/image.service.js';
 
 if (env.nodeEnv === 'production' && !process.argv.includes('--force')) {
@@ -49,6 +51,20 @@ const items = [
     description: 'Movie nights or presentations. HDMI, USB and a foldable tripod screen.' }],
 ];
 
+// Completed rentals with reviews: [itemIndex, renterIndex, endedDaysAgo, days, rating, comment]
+// (renters 0 = Priya, 1 = Arjun, 2 = Demo; nobody reviews their own item)
+const pastRentals = [
+  [0, 2, 20, 3, 5, 'Camera was spotless and Priya showed me the settings before I left. Great photos from Lonavala!'],
+  [0, 1, 9, 2, 4, 'Works perfectly. One battery drained faster than the other, but two were plenty for a day.'],
+  [2, 2, 30, 2, 5, 'Survived a rainy night at Rajmachi without a drop inside. Easy to pitch.'],
+  [2, 1, 12, 3, 4, 'Good tent, a bit snug for four adults with backpacks.'],
+  [11, 1, 6, 1, 4, 'Bright enough for an evening movie night on the terrace.'],
+  [5, 0, 15, 1, 5, 'Mounted three shelves in an hour. Batteries were fully charged.'],
+  [5, 2, 4, 2, 4, 'Did the job. Bring your own wall plugs.'],
+  [7, 2, 8, 2, 5, 'Weekend sorted. Controllers were charged and both games worked.'],
+  [9, 0, 18, 1, 3, 'Fine for a short ride, but the gears slip on the steeper climbs.'],
+];
+
 async function upsertOwner({ email, ...profile }) {
   let user = await User.findOne({ email });
   if (!user) user = new User({ email, password: DEMO_PASSWORD });
@@ -70,6 +86,7 @@ async function main() {
   await Item.deleteMany({ owner: { $in: ownerIds } });
   // ...and any bookings the demo accounts made or received, so none point at deleted items.
   await Booking.deleteMany({ $or: [{ owner: { $in: ownerIds } }, { renter: { $in: ownerIds } }] });
+  await Review.deleteMany({ $or: [{ owner: { $in: ownerIds } }, { reviewer: { $in: ownerIds } }] });
 
   // Spread createdAt over the past few weeks so "Newest" sorting looks natural.
   const now = Date.now();
@@ -78,9 +95,63 @@ async function main() {
     owner: users[ownerIndex]._id,
     createdAt: new Date(now - i * 2 * 24 * 60 * 60 * 1000),
   }));
-  await Item.insertMany(docs);
+  const createdItems = await Item.insertMany(docs);
 
-  console.log(`Seeded ${users.length} users and ${docs.length} items.`);
+  // Past rentals with reviews, so ratings and "Top rated" have something to show.
+  // These skip the API on purpose (the API only allows future dates).
+  const today = todayDateOnly();
+  const bookings = [];
+  const reviewDocs = [];
+  for (const [itemIndex, renterIndex, endedDaysAgo, days, rating, comment] of pastRentals) {
+    const item = createdItems[itemIndex];
+    const endDate = addDays(today, -endedDaysAgo);
+    const startDate = addDays(endDate, -(days - 1));
+    const reviewedAt = addDays(endDate, 1);
+    const booking = new Booking({
+      item: item._id,
+      renter: users[renterIndex]._id,
+      owner: item.owner,
+      startDate,
+      endDate,
+      days,
+      pricePerDay: item.pricePerDay,
+      totalPrice: days * item.pricePerDay,
+      itemTitle: item.title,
+      status: 'completed',
+      reviewed: true,
+      statusHistory: [
+        { status: 'pending', by: users[renterIndex]._id, at: addDays(startDate, -3) },
+        { status: 'accepted', by: item.owner, at: addDays(startDate, -2) },
+        { status: 'completed', by: item.owner, at: reviewedAt },
+      ],
+    });
+    bookings.push(booking);
+    reviewDocs.push({
+      booking: booking._id,
+      item: item._id,
+      reviewer: users[renterIndex]._id,
+      owner: item.owner,
+      rating,
+      comment,
+      createdAt: reviewedAt,
+    });
+  }
+  await Booking.insertMany(bookings);
+  await Review.insertMany(reviewDocs);
+
+  // Store each item's rating summary, as the review service would have.
+  const byItem = new Map();
+  for (const r of reviewDocs) byItem.set(String(r.item), [...(byItem.get(String(r.item)) ?? []), r.rating]);
+  await Item.bulkWrite(
+    [...byItem].map(([id, ratings]) => ({
+      updateOne: {
+        filter: { _id: id },
+        update: { ratingCount: ratings.length, ratingAverage: ratings.reduce((a, b) => a + b, 0) / ratings.length },
+      },
+    }))
+  );
+
+  console.log(`Seeded ${users.length} users, ${docs.length} items and ${reviewDocs.length} reviewed past rentals.`);
   console.log(`Log in as any of: ${owners.map((o) => o.email).join(', ')} (password: ${DEMO_PASSWORD})`);
   await disconnectDB();
 }

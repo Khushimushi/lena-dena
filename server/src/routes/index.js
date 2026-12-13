@@ -6,6 +6,7 @@ import itemRoutes from './item.routes.js';
 import imageRoutes from './image.routes.js';
 import bookingRoutes from './booking.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
+import reviewRoutes from './review.routes.js';
 
 // One place that mounts every feature's router under /api.
 // Each milestone adds a line here (auth, items, bookings, ...).
@@ -18,5 +19,6 @@ router.use('/items', itemRoutes);
 router.use('/images', imageRoutes);
 router.use('/bookings', bookingRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/reviews', reviewRoutes);
 
 export default router;

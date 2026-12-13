@@ -71,7 +71,7 @@ npm run dev
 ```bash
 npm run seed --prefix server
 ```
-Creates 3 demo accounts and 12 listings. Log in as `priya@example.com`, `arjun@example.com` or `demo@example.com`, password `demo12345`. Re-running only replaces the demo accounts' listings and bookings.
+Creates 3 demo accounts, 12 listings and 9 reviewed past rentals. Log in as `priya@example.com`, `arjun@example.com` or `demo@example.com`, password `demo12345`. Re-running only replaces the demo accounts' listings, bookings and reviews.
 
 ### Test
 ```bash
@@ -122,7 +122,14 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 - Stat cards: requests waiting for your answer, upcoming bookings on your items, earnings (completed) plus confirmed income (accepted), your own upcoming rentals
 - Action lists: **Needs your response** (accept/decline inline), **Out on rent** (items with a renter now, flagged *overdue* after the end date; mark as returned), **Your upcoming rentals**
 - Listings table with per-item pending/upcoming counts and earnings, plus edit and pause/resume; it turns into stacked cards on mobile
-- Served by a single `GET /api/dashboard` call. Counts and sums are computed by MongoDB aggregation pipelines (`$group` + `$cond`), not by loading every booking into Node, and every query is scoped to the logged-in user
+- Served by a single `GET /api/dashboard` call.
+
+### Reviews
+- After the owner marks a rental returned, the renter can leave a 1–5 star rating and an optional comment, **once per rental**. Only real, completed rentals can be reviewed, so every review comes from someone who actually used the item
+- Item pages show the average, the count and the reviews (newest first, "show more" paging); browse cards show the rating, and "Top rated" sorting uses it
+- The star picker is built on radio buttons, so it works with the keyboard and screen readers
+- **Consistent ratings:** saving the review, marking the booking reviewed and updating the item's average happen in one transaction. The average is updated by MongoDB itself in one atomic update (`newAvg = (avg × count + rating) / (count + 1)`), so simultaneous reviews can't overwrite each other. A unique index on `booking` is the final guard against double reviews (tested with two simultaneous submissions)
+- Demo data includes 9 reviewed past rentals Counts and sums are computed by MongoDB aggregation pipelines (`$group` + `$cond`), not by loading every booking into Node, and every query is scoped to the logged-in user
 
 ## Known limitations
 - **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
@@ -136,6 +143,7 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 - **Requires a MongoDB replica set** (for transactions). Atlas always is one; a plain local `mongod` must be started as a single-node replica set (`mongod --replSet rs0` then `rs.initiate()`).
 - Bookings aren't completed automatically: the owner marks an item returned. Accepted bookings whose dates have passed stay "accepted" until then.
 - Pending requests aren't expired automatically if the owner never responds (the renter can cancel them).
+- Reviews can't be edited or deleted after posting, and owners can't review renters (one-way reviews only).
 
 ## API reference
 
@@ -163,6 +171,8 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 | GET | `/api/bookings/:id` | renter/owner | One booking |
 | PATCH | `/api/bookings/:id/status` | renter/owner | `{ status: accepted \| rejected \| cancelled \| completed, note? }` |
 | GET | `/api/dashboard` | ✔ | Stats, per-listing booking counts/earnings, and action lists for the current user |
+| POST | `/api/reviews` | renter | `{ bookingId, rating: 1-5, comment? }`, for a completed rental, once |
+| GET | `/api/items/:id/reviews` | – | `page, limit` → `{ reviews, summary: { average, count }, pagination }` |
 
 ## API response format
 

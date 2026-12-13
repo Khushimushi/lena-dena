@@ -9,6 +9,8 @@ import {
   deleteItem,
 } from '../controllers/item.controller.js';
 import { getItemAvailability } from '../controllers/booking.controller.js';
+import { listItemReviews } from '../controllers/review.controller.js';
+import { listReviewsQuerySchema } from '../validators/review.validators.js';
 import { protect, optionalAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { idParamSchema } from '../validators/common.validators.js';
@@ -25,6 +27,7 @@ router.post('/', protect, validate({ body: createItemSchema }), createItem);
 
 router.get('/:id', validate({ params: idParamSchema }), optionalAuth, getItem);
 router.get('/:id/availability', validate({ params: idParamSchema }), getItemAvailability);
+router.get('/:id/reviews', validate({ params: idParamSchema, query: listReviewsQuerySchema }), listItemReviews);
 router.patch('/:id', protect, validate({ params: idParamSchema, body: updateItemSchema }), updateItem);
 router.delete('/:id', protect, validate({ params: idParamSchema }), deleteItem);
 

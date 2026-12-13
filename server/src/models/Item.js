@@ -37,7 +37,7 @@ const itemSchema = new mongoose.Schema(
     },
     // Owners can pause a listing without deleting it; paused items are hidden from browse.
     isActive: { type: Boolean, default: true },
-    // Filled in by the reviews feature later; stored here so browse can sort by rating cheaply.
+    // Kept up to date by services/review.service.js; stored here so browse can sort by rating cheaply.
     ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
     ratingCount: { type: Number, default: 0 },
     // Incremented whenever a booking for this item is requested or accepted.

@@ -1,5 +1,6 @@
 import { Item } from '../models/Item.js';
 import { Booking, ACTIVE_STATUSES } from '../models/Booking.js';
+import { Review } from '../models/Review.js';
 import { ApiError } from '../utils/ApiError.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 import { assertImagesBelongTo, deleteImages } from '../services/image.service.js';
@@ -115,5 +116,6 @@ export async function deleteItem(req, res) {
 
   await item.deleteOne();
   await deleteImages(item.images);
+  await Review.deleteMany({ item: item._id }); // nothing can show them once the listing is gone
   res.json({ success: true, data: { id: item._id } });
 }
