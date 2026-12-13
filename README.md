@@ -4,7 +4,7 @@
 
 People buy expensive things they only use a few times: a DSLR for one trip, a drill for one shelf, a tent for one weekend. **Lena-Dena lets owners list those items for rent and lets renters book them for specific dates.** Owners approve requests, the system guarantees an item is never double-booked, and renters review items after returning them.
 
-- **Live demo:** _coming soon (deployment in progress)_
+- **Live demo:** https://lena-dena-ten.vercel.app (API: https://lena-dena-api.onrender.com/api/health). The free API server sleeps when idle, so the first load can take up to a minute.
 - **Repository:** https://github.com/Khushimushi/lena-dena
 - **Demo logins** (after seeding): `priya@example.com` / `arjun@example.com` (owners), `demo@example.com` (renter), password `demo12345`
 
@@ -228,7 +228,7 @@ Creates 3 demo accounts, 12 listings and 9 reviewed past rentals. Re-running onl
 | Render | `MONGO_URI` | Atlas connection string for the production database |
 | Render | `JWT_SECRET` | A new random string of 48+ bytes, different from development |
 | Render | `CLIENT_ORIGIN` | The Vercel URL, e.g. `https://lena-dena.vercel.app` |
-| Vercel | `VITE_API_URL` | The Render URL plus `/api`, e.g. `https://lena-dena-api.onrender.com/api` |
+| Vercel | `VITE_API_URL` | The Render URL plus `/api`, e.g. `https://lena-dena-api.onrender.com/api`. Add it as type **Config**, not Secret: `VITE_` values are built into the public JavaScript, and the API address is public anyway |
 
 **Order:** deploy the API first, then deploy the frontend with `VITE_API_URL` set, then set `CLIENT_ORIGIN` on Render to the Vercel URL. `VITE_API_URL` is built into the JavaScript bundle, so changing it needs a Vercel redeploy. Trailing slashes are stripped from both URLs, so either form works.
 
