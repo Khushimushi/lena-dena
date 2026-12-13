@@ -4,16 +4,17 @@ import { Item } from '../models/Item.js';
 import { Review } from '../models/Review.js';
 import { ApiError } from '../utils/ApiError.js';
 import { notify } from './notification.service.js';
+import { requireBookingParty } from './booking.service.js';
 
 // Saves a review and updates the item's rating together, in one transaction:
 // either both happen or neither does, so the average can't drift from the reviews.
 export async function createReview({ bookingId, rating, comment }, user) {
   return mongoose.connection.transaction(async (session) => {
     const booking = await Booking.findById(bookingId).session(session);
-    const isRenter = booking?.renter.equals(user._id);
-    // Strangers get the same 404 as a missing booking (don't reveal other people's bookings).
-    if (!booking || (!isRenter && !booking.owner.equals(user._id))) throw ApiError.notFound('Booking not found');
-    if (!isRenter) throw ApiError.forbidden('Only the renter can review this rental');
+    // Strangers get a 404; the owner gets a 403 (they can't review their own item).
+    if (requireBookingParty(booking, user) !== 'renter') {
+      throw ApiError.forbidden('Only the renter can review this rental');
+    }
     if (booking.status !== 'completed') {
       throw ApiError.badRequest('You can review a rental once the owner has marked it returned');
     }

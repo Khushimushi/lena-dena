@@ -131,6 +131,11 @@ describe('Reviews', () => {
     expect(res.body.data.pagination).toMatchObject({ total: 2, pages: 1 });
 
     expect((await api().get('/api/items/000000000000000000000000/reviews')).status).toBe(404);
+
+    // No reviews yet: still "page 1 of 1", the same as the items list (this used to say 0 pages).
+    const fresh = await createItem(owner.token);
+    const empty = await api().get(`/api/items/${fresh._id}/reviews`);
+    expect(empty.body.data.pagination).toMatchObject({ total: 0, pages: 1 });
   });
 
   it("deleting a listing removes its reviews, but the renter's booking history stays", async () => {

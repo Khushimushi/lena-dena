@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { hideFields } from '../utils/toJSON.js';
 import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 10;
@@ -58,13 +59,6 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 };
 
 // Strip private fields whenever a user is converted to JSON (e.g. res.json(user)).
-userSchema.set('toJSON', {
-  transform(doc, ret) {
-    delete ret.password;
-    delete ret.tokenVersion;
-    delete ret.__v;
-    return ret;
-  },
-});
+userSchema.set('toJSON', hideFields('password', 'tokenVersion'));
 
 export const User = mongoose.model('User', userSchema);

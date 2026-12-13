@@ -193,6 +193,19 @@ describe('Accepting, rejecting, cancelling, completing', () => {
     expect((await api().get(`/api/bookings/${id}`).set(authHeader(stranger.token))).status).toBe(404);
     expect((await setStatus(stranger.token, id, 'cancelled')).status).toBe(404);
   });
+
+  // The 404 test above would also pass if *everyone* got a 404, so check the two parties too.
+  it('the renter and the owner can both open the booking', async () => {
+    const { owner, renter, item } = await setup();
+    const { body } = await request(renter.token, { itemId: item._id, startDate: day(2), endDate: day(3) });
+    const id = body.data.booking._id;
+
+    for (const user of [renter, owner]) {
+      const res = await api().get(`/api/bookings/${id}`).set(authHeader(user.token));
+      expect(res.status).toBe(200);
+      expect(res.body.data.booking._id).toBe(id);
+    }
+  });
 });
 
 describe('Listing bookings and availability', () => {

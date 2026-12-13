@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { hideFields } from '../utils/toJSON.js';
 
 // A renter's review of an item, tied to one completed booking. Only real
 // rentals can be reviewed, so every review comes from someone who used the item.
@@ -18,11 +19,6 @@ const reviewSchema = new mongoose.Schema(
 // Item page: newest reviews first
 reviewSchema.index({ item: 1, createdAt: -1 });
 
-reviewSchema.set('toJSON', {
-  transform(doc, ret) {
-    delete ret.__v;
-    return ret;
-  },
-});
+reviewSchema.set('toJSON', hideFields());
 
 export const Review = mongoose.model('Review', reviewSchema);

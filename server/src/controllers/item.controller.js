@@ -6,6 +6,7 @@ import { escapeRegex } from '../utils/escapeRegex.js';
 import { assertImagesBelongTo, deleteImages } from '../services/image.service.js';
 import { CATEGORIES, CONDITIONS } from '../constants/categories.js';
 import { SORT_OPTIONS } from '../validators/item.validators.js';
+import { pageInfo, skipFor } from '../utils/pagination.js';
 
 // Owner fields shown next to a listing (never email/phone).
 const OWNER_PUBLIC_FIELDS = 'name city avatarUrl createdAt';
@@ -25,7 +26,7 @@ export function getCategories(req, res) {
 
 // GET /api/items?q=&category=&city=&minPrice=&maxPrice=&sort=&page=&limit=
 export async function listItems(req, res) {
-  const { q, category, city, minPrice, maxPrice, sort, page, limit } = req.validatedQuery;
+  const { q, category, city, minPrice, maxPrice, sort } = req.validatedQuery;
 
   // Build the MongoDB filter only from the filters the user actually set.
   const filter = { isActive: true };
@@ -45,8 +46,8 @@ export async function listItems(req, res) {
   const [items, total] = await Promise.all([
     Item.find(filter)
       .sort(SORT_OPTIONS[sort])
-      .skip((page - 1) * limit)
-      .limit(limit)
+      .skip(skipFor(req.validatedQuery))
+      .limit(req.validatedQuery.limit)
       .populate('owner', OWNER_PUBLIC_FIELDS)
       .select('-__v -bookingVersion')
       .lean(), // plain objects: faster for read-only lists
@@ -57,7 +58,7 @@ export async function listItems(req, res) {
     success: true,
     data: {
       items,
-      pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
+      pagination: pageInfo(req.validatedQuery, total),
     },
   });
 }

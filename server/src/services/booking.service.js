@@ -7,6 +7,16 @@ import { notify } from './notification.service.js';
 
 // Two date ranges (inclusive) overlap when each starts on/before the other ends.
 // 14-16 Dec and 16-18 Dec overlap (both want the 16th).
+// Which side of the booking `user` is on: 'owner' or 'renter'. Works whether owner/renter
+// are populated documents or plain ids. Anyone else, or a missing booking, gets the same
+// 404, so a stranger can't tell whether someone else's booking exists.
+export function requireBookingParty(booking, user) {
+  const idOf = (ref) => ref?._id ?? ref;
+  if (booking && idOf(booking.owner).equals(user._id)) return 'owner';
+  if (booking && idOf(booking.renter).equals(user._id)) return 'renter';
+  throw ApiError.notFound('Booking not found');
+}
+
 export function overlapFilter(startDate, endDate) {
   return { startDate: { $lte: endDate }, endDate: { $gte: startDate } };
 }
@@ -96,10 +106,9 @@ const TRANSITIONS = {
 export async function changeBookingStatus(bookingId, user, nextStatus, note) {
   return mongoose.connection.transaction(async (session) => {
     const booking = await Booking.findById(bookingId).session(session);
-    const isOwner = booking?.owner.equals(user._id);
-    const isRenter = booking?.renter.equals(user._id);
-    // Same 404 for "doesn't exist" and "not yours": don't reveal other people's bookings.
-    if (!booking || (!isOwner && !isRenter)) throw ApiError.notFound('Booking not found');
+    const role = requireBookingParty(booking, user);
+    const isOwner = role === 'owner';
+    const isRenter = role === 'renter';
 
     const rule = TRANSITIONS[booking.status]?.[nextStatus];
     if (!rule) throw ApiError.conflict(`A ${booking.status} booking can't be changed to ${nextStatus}`);

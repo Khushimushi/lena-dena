@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { hideFields } from '../utils/toJSON.js';
 
 export const NOTIFICATION_TYPES = [
   'booking_requested', // to owner
@@ -31,11 +32,6 @@ notificationSchema.index({ user: 1, read: 1 });
 // TTL index: MongoDB deletes notifications automatically after 90 days.
 notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: NINETY_DAYS_IN_SECONDS });
 
-notificationSchema.set('toJSON', {
-  transform(doc, ret) {
-    delete ret.__v;
-    return ret;
-  },
-});
+notificationSchema.set('toJSON', hideFields());
 
 export const Notification = mongoose.model('Notification', notificationSchema);

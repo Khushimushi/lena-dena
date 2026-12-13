@@ -2,7 +2,7 @@ import { Booking } from '../models/Booking.js';
 import { Item } from '../models/Item.js';
 import { ApiError } from '../utils/ApiError.js';
 import { toDateOnlyString, todayDateOnly } from '../utils/dates.js';
-import { changeBookingStatus, createBookingRequest } from '../services/booking.service.js';
+import { changeBookingStatus, createBookingRequest, requireBookingParty } from '../services/booking.service.js';
 import { serializeBooking as serialize, withBookingDetails as withDetails } from '../services/booking.presenter.js';
 
 // POST /api/bookings  (protected)
@@ -25,10 +25,7 @@ export async function listBookings(req, res) {
 // GET /api/bookings/:id  (renter or owner of this booking only)
 export async function getBooking(req, res) {
   const booking = await withDetails(Booking.findById(req.params.id));
-  const userId = String(req.user._id);
-  if (!booking || (String(booking.renter._id) !== userId && String(booking.owner._id) !== userId)) {
-    throw ApiError.notFound('Booking not found');
-  }
+  requireBookingParty(booking, req.user); // 404 unless you're the renter or the owner
   res.json({ success: true, data: { booking: serialize(booking) } });
 }
 

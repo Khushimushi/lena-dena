@@ -1,6 +1,7 @@
 import { Item } from '../models/Item.js';
 import { Review } from '../models/Review.js';
 import { ApiError } from '../utils/ApiError.js';
+import { pageInfo, skipFor } from '../utils/pagination.js';
 import { createReview as createReviewService } from '../services/review.service.js';
 
 const REVIEWER_PUBLIC_FIELDS = 'name avatarUrl city';
@@ -14,7 +15,6 @@ export async function createReview(req, res) {
 
 // GET /api/items/:id/reviews?page=&limit=  (public)
 export async function listItemReviews(req, res) {
-  const { page, limit } = req.validatedQuery;
   const item = await Item.findById(req.params.id).select('ratingAverage ratingCount');
   if (!item) throw ApiError.notFound('Item not found');
 
@@ -22,8 +22,8 @@ export async function listItemReviews(req, res) {
   const [reviews, total] = await Promise.all([
     Review.find(filter)
       .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
+      .skip(skipFor(req.validatedQuery))
+      .limit(req.validatedQuery.limit)
       .select('rating comment reviewer createdAt')
       .populate('reviewer', REVIEWER_PUBLIC_FIELDS)
       .lean(),
@@ -35,7 +35,7 @@ export async function listItemReviews(req, res) {
     data: {
       reviews,
       summary: { average: item.ratingAverage, count: item.ratingCount },
-      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      pagination: pageInfo(req.validatedQuery, total),
     },
   });
 }

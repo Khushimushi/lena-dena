@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { hideFields } from '../utils/toJSON.js';
 
 export const BOOKING_STATUSES = ['pending', 'accepted', 'rejected', 'cancelled', 'completed'];
 
@@ -50,11 +51,6 @@ bookingSchema.index({ item: 1, status: 1, startDate: 1, endDate: 1 });
 bookingSchema.index({ renter: 1, createdAt: -1 });
 bookingSchema.index({ owner: 1, createdAt: -1 });
 
-bookingSchema.set('toJSON', {
-  transform(doc, ret) {
-    delete ret.__v;
-    return ret;
-  },
-});
+bookingSchema.set('toJSON', hideFields());
 
 export const Booking = mongoose.model('Booking', bookingSchema);

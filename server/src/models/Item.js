@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { hideFields } from '../utils/toJSON.js';
 import { CATEGORY_VALUES, CONDITIONS } from '../constants/categories.js';
 
 export const MAX_IMAGES = 5;
@@ -53,12 +54,6 @@ const itemSchema = new mongoose.Schema(
 itemSchema.index({ isActive: 1, category: 1, createdAt: -1 });
 itemSchema.index({ isActive: 1, pricePerDay: 1 });
 
-itemSchema.set('toJSON', {
-  transform(doc, ret) {
-    delete ret.__v;
-    delete ret.bookingVersion;
-    return ret;
-  },
-});
+itemSchema.set('toJSON', hideFields('bookingVersion'));
 
 export const Item = mongoose.model('Item', itemSchema);

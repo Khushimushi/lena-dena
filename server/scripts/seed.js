@@ -10,6 +10,7 @@ import { Review } from '../src/models/Review.js';
 import { Notification } from '../src/models/Notification.js';
 import { addDays, todayDateOnly } from '../src/utils/dates.js';
 import { deleteImages } from '../src/services/image.service.js';
+import { calculatePrice } from '../src/services/booking.service.js';
 
 if (env.nodeEnv === 'production' && !process.argv.includes('--force')) {
   console.error('Refusing to seed a production database. Pass --force if you really mean it.');
@@ -116,9 +117,7 @@ async function main() {
       owner: item.owner,
       startDate,
       endDate,
-      days,
-      pricePerDay: item.pricePerDay,
-      totalPrice: days * item.pricePerDay,
+      ...calculatePrice(item.pricePerDay, startDate, endDate), // days, pricePerDay, totalPrice
       itemTitle: item.title,
       status: 'completed',
       reviewed: true,

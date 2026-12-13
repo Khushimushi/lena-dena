@@ -242,14 +242,14 @@ Creates 3 demo accounts, 12 listings and 9 reviewed past rentals. Re-running onl
 npm test --prefix server
 ```
 
-**100 API tests in 8 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
+**101 API tests in 8 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
 
 | File | Tests | Covers |
 |---|---|---|
 | `auth.test.js` | 17 | register/login, validation, protected routes, token revocation, byte-length passwords, rate limits |
 | `items.test.js` | 17 | uploads, CRUD, ownership, search, filters, sorting, pagination, paused listings |
 | `items.edge.test.js` | 15 | upload limits, PATCH ownership, price and pagination edges *(written with Code0)* |
-| `bookings.test.js` | 16 | pricing, date validation, overlaps, transitions, **simultaneous accepts**, privacy, delete protection |
+| `bookings.test.js` | 17 | pricing, date validation, overlaps, transitions, **simultaneous accepts**, privacy, delete protection |
 | `bookings.bugs.test.js` | 16 | **duplicate-request race**, date helpers, non-overlapping concurrent accepts *(Code0 bug hunt)* |
 | `dashboard.test.js` | 6 | aggregated stats, action lists, data isolation between users |
 | `reviews.test.js` | 7 | completed-only, renter-only, averages, **simultaneous double submit** |
