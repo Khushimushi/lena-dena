@@ -4,33 +4,6 @@
 
 ![Browse page: search bar, category row and listings](docs/screenshots/browse.jpg)
 
-## Contents
-- [Deployment links](#deployment-links)
-- [Features and functionality](#features-and-functionality)
-- [Technologies used](#technologies-used)
-- [Application architecture](#application-architecture)
-- [Setup and installation](#setup-and-installation)
-- [Screenshots](#screenshots)
-- [AI development experience](#ai-development-experience)
-- [Tasks where Code0 was used](#tasks-where-code0-was-used)
-- [Deployment](#deployment)
-- [Testing](#testing)
-- [Known limitations](#known-limitations)
-- [API reference](#api-reference)
-
-## Deployment links
-
-| | Link |
-|---|---|
-| **Live app** (Vercel) | https://lena-dena-ten.vercel.app |
-| **API health check** (Render) | https://lena-dena-api.onrender.com/api/health |
-| **Repository** | https://github.com/Khushimushi/lena-dena |
-| **Code0 log book** | [CODE0_LOG.md](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md) |
-
-The API runs on Render's free tier and sleeps when idle, so the first request after a quiet spell can take up to a minute. The app shows a "Waking up the server" banner while it waits.
-
-**Demo accounts:** `priya@example.com` and `arjun@example.com` (owners), `demo@example.com` (renter). The password for all three is `demo12345`.
-
 ## Features and functionality
 
 | Area | What you can do |
@@ -260,105 +233,15 @@ Four tasks, each documented in full in the [log book](https://github.com/Khushim
 | 3 | [Bug hunt on bookings](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-3-bug-hunter-on-the-booking-feature-milestone-4) | Bug Hunter | Found a **real race condition**: a double-submit created duplicate requests. Reproduced 9/10 times and fixed with a transaction. Rejected Code0's suggested unique index, which would have blocked legitimate bookings for different dates. | `ad62ac9` |
 | 4 | [Pre-submission PR review (41 files)](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-4-pr-review-of-everything-built-after-activity-3) | PR Reviewer | Code0 said "ready to merge" twice. Round 1 cited files that don't exist and labelled guesses as confirmed; after pushback round 2 was accurate, but **still missed a real race** in the notification badge, which I found, reproduced and fixed. | `da7b893` |
 
-## Deployment
+## Deployment links
 
-The live links are listed under [Deployment links](#deployment-links).
+| | Link |
+|---|---|
+| **Live app** (Vercel) | https://lena-dena-ten.vercel.app |
+| **API health check** (Render) | https://lena-dena-api.onrender.com/api/health |
+| **Repository** | https://github.com/Khushimushi/lena-dena |
+| **Code0 log book** | [CODE0_LOG.md](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md) |
 
-| Part | Host | Config in this repo |
-|---|---|---|
-| API | Render (free web service) | [`render.yaml`](render.yaml) Blueprint: root `server`, `npm ci --omit=dev`, `npm start`, health check `/api/health` |
-| Frontend | Vercel | [`client/vercel.json`](client/vercel.json): sends every path to `index.html`, so links such as `/dashboard` work on refresh |
-| Database | MongoDB Atlas (free M0) | A separate database for production, e.g. `…mongodb.net/lena-dena-prod?…` |
+The API runs on Render's free tier and sleeps when idle, so the first request after a quiet spell can take up to a minute. The app shows a "Waking up the server" banner while it waits.
 
-**Environment variables**
-
-| Where | Variable | Value |
-|---|---|---|
-| Render | `MONGO_URI` | Atlas connection string for the production database |
-| Render | `JWT_SECRET` | A new random string of 48+ bytes, different from development |
-| Render | `CLIENT_ORIGIN` | The Vercel URL, e.g. `https://lena-dena.vercel.app` |
-| Vercel | `VITE_API_URL` | The Render URL plus `/api`, e.g. `https://lena-dena-api.onrender.com/api`. Add it as type **Config**, not Secret: `VITE_` values are built into the public JavaScript, and the API address is public anyway |
-
-**Order:** deploy the API first, then deploy the frontend with `VITE_API_URL` set, then set `CLIENT_ORIGIN` on Render to the Vercel URL. `VITE_API_URL` is built into the JavaScript bundle, so changing it needs a Vercel redeploy. Trailing slashes are stripped from both URLs, so either form works.
-
-**Atlas network access:** Render's free tier has no fixed outbound IP, so Atlas must allow `0.0.0.0/0`. The database is still protected by its username and password, which should be long and random.
-
-**Cold starts:** the free Render service sleeps after about 15 minutes without traffic, and the first request then takes 30–60 s. The frontend allows 60 s per request and shows a "Waking up the server…" banner if `/api/health` hasn't answered within 3 s.
-
-## Testing
-
-```bash
-npm test --prefix server
-```
-
-**101 API tests in 8 files**, all passing. They run with Vitest + Supertest against an in-memory MongoDB replica set, so they're fast, repeatable and never touch a real database.
-
-| File | Tests | Covers |
-|---|---|---|
-| `auth.test.js` | 17 | register/login, validation, protected routes, token revocation, byte-length passwords, rate limits |
-| `items.test.js` | 17 | uploads, CRUD, ownership, search, filters, sorting, pagination, paused listings |
-| `items.edge.test.js` | 15 | upload limits, PATCH ownership, price and pagination edges *(written with Code0)* |
-| `bookings.test.js` | 17 | pricing, date validation, overlaps, transitions, **simultaneous accepts**, privacy, delete protection |
-| `bookings.bugs.test.js` | 16 | **duplicate-request race**, date helpers, non-overlapping concurrent accepts *(Code0 bug hunt)* |
-| `dashboard.test.js` | 6 | aggregated stats, action lists, data isolation between users |
-| `reviews.test.js` | 7 | completed-only, renter-only, averages, **simultaneous double submit** |
-| `notifications.test.js` | 6 | every event, read/unread, users only see their own |
-
-**How the tests were checked to catch real bugs** (a test that only ever passes proves little):
-- For the most important tests, the protecting code was **removed temporarily to confirm the test then fails** (race-safe accepting, PATCH image ownership), then restored
-- Security fixes were written **test-first**: each regression test failed against the old code before the fix
-- Concurrency tests were run repeatedly, not just once (e.g. the duplicate-request race reproduced in 9/10 runs before the fix and 0/5 after)
-- Every feature was also checked end to end in a browser against MongoDB Atlas
-
-Frontend checks: `npm run lint --prefix client` (oxlint) and `npm run build --prefix client`. There are no automated UI tests (see limitations).
-
-## Known limitations
-- **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
-- **Registration reveals existing emails** (409 response). Avoiding that properly needs an email-verification flow, which is out of scope. Mitigated by the IP rate limit.
-- **No refresh tokens:** sessions end after 7 days.
-- Rate-limit counters are in memory: they reset on restart and aren't shared between server instances.
-- **Photos are stored in MongoDB** (~100–200 KB each after compression), not object storage. That keeps setup to one service and survives redeploys on hosts with temporary disks, but Atlas's free tier (512 MB) limits it to a few thousand photos. Moving to S3/Cloudinary only changes `image.controller.js` and `imageUrl()`.
-- Photos uploaded in the form but never saved to a listing stay in the database (no cleanup job yet).
-- Search uses case-insensitive regex (supports partial words like "cam"), which scans the collection; a large catalogue would need MongoDB Atlas Search.
-- **No payments:** the total is an agreed price; payment and deposit are settled in person.
-- **Requires a MongoDB replica set** for transactions. Atlas always is one; a local `mongod` must run as a single-node replica set (`mongod --replSet rs0`, then `rs.initiate()`).
-- Bookings aren't completed automatically (the owner marks an item returned), and unanswered requests don't expire (the renter can cancel).
-- Reviews can't be edited or deleted, and owners can't review renters.
-- **Notifications are polled, not pushed:** they can take up to 30 s to appear. WebSockets/SSE would be instant, but free hosting tiers sleep idle servers and drop long-lived connections. No email notifications.
-- No automated frontend tests; the UI was verified manually in the browser.
-- **Free-tier hosting:** the API sleeps when idle, so the first visit after a quiet spell takes up to a minute (a banner explains the wait). Atlas has to accept connections from any IP, because Render's free tier has no fixed one.
-
-## API reference
-
-All responses use one shape. Success: `{ "success": true, "data": { … } }`. Error: `{ "success": false, "message": "Validation failed", "details": { "email": "Email is required" } }`.
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| GET | `/api/health` | – | API and database status |
-| POST | `/api/auth/register` | – | Create account → `{ user, token }` |
-| POST | `/api/auth/login` | – | Log in → `{ user, token }` |
-| GET | `/api/auth/me` | ✔ | Current user |
-| PATCH | `/api/auth/me` | ✔ | Update profile (name, phone, city, bio, avatarUrl) |
-| PATCH | `/api/auth/me/password` | ✔ | Change password → fresh `{ user, token }` |
-| GET | `/api/users/:id` | – | Public profile |
-| GET | `/api/items` | – | Browse: `q, category, city, minPrice, maxPrice, sort, page, limit` → `{ items, pagination }` |
-| GET | `/api/items/categories` | – | Categories and conditions |
-| GET | `/api/items/mine` | ✔ | Your listings, including paused ones |
-| GET | `/api/items/:id` | – | Item details (paused items: owner only) |
-| POST | `/api/items` | ✔ | Create a listing |
-| PATCH | `/api/items/:id` | owner | Update a listing / pause (`isActive`) |
-| DELETE | `/api/items/:id` | owner | Delete a listing, its photos and reviews (blocked while bookings are active) |
-| GET | `/api/items/:id/availability` | – | Accepted date ranges from today on (no renter details) |
-| GET | `/api/items/:id/reviews` | – | `page, limit` → `{ reviews, summary: { average, count }, pagination }` |
-| POST | `/api/images` | ✔ | Upload up to 5 photos (multipart field `images`) → ids |
-| GET | `/api/images/:id` | – | Serve a photo (cached long-term) |
-| POST | `/api/bookings` | ✔ | Request: `{ itemId, startDate, endDate, message? }` (dates `YYYY-MM-DD`) |
-| GET | `/api/bookings` | ✔ | `role=renter` (my rentals) or `role=owner` (requests for my items), optional `status` |
-| GET | `/api/bookings/:id` | renter/owner | One booking |
-| PATCH | `/api/bookings/:id/status` | renter/owner | `{ status: accepted \| rejected \| cancelled \| completed, note? }` |
-| GET | `/api/dashboard` | ✔ | Stats, per-listing counts/earnings, action lists |
-| POST | `/api/reviews` | renter | `{ bookingId, rating: 1-5, comment? }` for a completed rental, once |
-| GET | `/api/notifications` | ✔ | Latest 20 → `{ notifications, unread }` |
-| GET | `/api/notifications/unread-count` | ✔ | `{ unread }` (polled by the navbar) |
-| PATCH | `/api/notifications/:id/read` | ✔ | Mark one read (own notifications only) |
-| PATCH | `/api/notifications/read-all` | ✔ | Mark all read |
+**Demo accounts:** `priya@example.com` and `arjun@example.com` (owners), `demo@example.com` (renter). The password for all three is `demo12345`.
