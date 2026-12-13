@@ -49,11 +49,3 @@ export async function optionalAuth(req, res, next) {
   }
   next();
 }
-
-// Use after protect: authorize('admin')
-export function authorize(...roles) {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) throw ApiError.forbidden();
-    next();
-  };
-}

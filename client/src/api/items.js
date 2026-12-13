@@ -6,11 +6,6 @@ export async function fetchItems(params) {
   return data.data; // { items, pagination }
 }
 
-export async function fetchMyItems() {
-  const { data } = await api.get('/items/mine');
-  return data.data.items;
-}
-
 export async function fetchItem(id) {
   const { data } = await api.get(`/items/${id}`);
   return data.data.item;

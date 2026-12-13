@@ -24,10 +24,6 @@ export function daysInclusive(startKey, endKey) {
   return Math.round((toUtc(endKey) - toUtc(startKey)) / DAY_MS) + 1;
 }
 
-export function rangesOverlap(aStart, aEnd, bStart, bEnd) {
-  return aStart <= bEnd && aEnd >= bStart;
-}
-
 // Calendar grid helpers
 export function monthKey(key) {
   return key.slice(0, 7); // "2026-12"

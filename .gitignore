@@ -7,10 +7,6 @@ coverage/
 .env.*
 !.env.example
 
-# Uploaded files (Milestone 3)
-server/uploads/*
-!server/uploads/.gitkeep
-
 # Logs and OS/editor files
 *.log
 .DS_Store
