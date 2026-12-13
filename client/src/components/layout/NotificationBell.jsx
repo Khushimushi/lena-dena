@@ -21,12 +21,34 @@ export default function NotificationBell() {
   const [list, setList] = useState(null); // null = not loaded yet
   const wrapperRef = useRef(null);
 
+  // Guards the badge against out-of-order responses. Clicking a notification sends
+  // "mark read" AND (by navigating) a fresh count. If the server answers the count
+  // before the write lands, that stale number could arrive last and bring the badge
+  // back. So a count is only trusted if no write was in flight when it was requested
+  // and none finished while it was on its way (`epoch` changes after every write).
+  const writes = useRef({ pending: 0, epoch: 0 });
+
+  const trackWrite = useCallback((promise) => {
+    writes.current.pending += 1;
+    return promise.finally(() => {
+      writes.current.pending -= 1;
+      writes.current.epoch += 1;
+    });
+  }, []);
+
+  const readCount = useCallback((promise) => {
+    const { pending, epoch } = writes.current;
+    return promise.then((count) => {
+      const now = writes.current;
+      if (pending === 0 && now.pending === 0 && now.epoch === epoch) setUnread(count);
+      return count;
+    });
+  }, []);
+
   const refreshCount = useCallback(() => {
     if (document.visibilityState !== 'visible') return;
-    fetchUnreadCount()
-      .then(setUnread)
-      .catch(() => {}); // a missed poll is harmless; the next one retries
-  }, []);
+    readCount(fetchUnreadCount()).catch(() => {}); // a missed poll is harmless; the next one retries
+  }, [readCount]);
 
   // Poll + refresh when the tab becomes visible again.
   useEffect(() => {
@@ -64,12 +86,11 @@ export default function NotificationBell() {
     const next = !open;
     setOpen(next);
     if (next) {
-      fetchNotifications()
-        .then((data) => {
-          setList(data.notifications);
-          setUnread(data.unread);
-        })
-        .catch(() => setList([]));
+      const request = fetchNotifications().then((data) => {
+        setList(data.notifications);
+        return data.unread;
+      });
+      readCount(request).catch(() => setList([]));
     }
   };
 
@@ -77,7 +98,8 @@ export default function NotificationBell() {
     setOpen(false);
     if (!n.read) {
       setList((prev) => prev.map((x) => (x._id === n._id ? { ...x, read: true } : x)));
-      markNotificationRead(n._id)
+      // The write's own answer is the newest count, so it's applied directly.
+      trackWrite(markNotificationRead(n._id))
         .then(setUnread)
         .catch(() => {});
     }
@@ -87,7 +109,7 @@ export default function NotificationBell() {
   const markAll = () => {
     setList((prev) => prev.map((x) => ({ ...x, read: true })));
     setUnread(0);
-    markAllNotificationsRead().catch(refreshCount);
+    trackWrite(markAllNotificationsRead()).catch(refreshCount);
   };
 
   return (

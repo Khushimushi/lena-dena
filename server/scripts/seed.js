@@ -7,6 +7,7 @@ import { User } from '../src/models/User.js';
 import { Item } from '../src/models/Item.js';
 import { Booking } from '../src/models/Booking.js';
 import { Review } from '../src/models/Review.js';
+import { Notification } from '../src/models/Notification.js';
 import { addDays, todayDateOnly } from '../src/utils/dates.js';
 import { deleteImages } from '../src/services/image.service.js';
 
@@ -87,6 +88,8 @@ async function main() {
   // ...and any bookings the demo accounts made or received, so none point at deleted items.
   await Booking.deleteMany({ $or: [{ owner: { $in: ownerIds } }, { renter: { $in: ownerIds } }] });
   await Review.deleteMany({ $or: [{ owner: { $in: ownerIds } }, { reviewer: { $in: ownerIds } }] });
+  // Their notifications link to those bookings and items, so they go too (start with an empty bell).
+  await Notification.deleteMany({ user: { $in: ownerIds } });
 
   // Spread createdAt over the past few weeks so "Newest" sorting looks natural.
   const now = Date.now();
