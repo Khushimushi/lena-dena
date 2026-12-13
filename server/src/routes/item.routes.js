@@ -1,0 +1,29 @@
+import { Router } from 'express';
+import {
+  getCategories,
+  listItems,
+  listMyItems,
+  getItem,
+  createItem,
+  updateItem,
+  deleteItem,
+} from '../controllers/item.controller.js';
+import { protect, optionalAuth } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { idParamSchema } from '../validators/common.validators.js';
+import { createItemSchema, updateItemSchema, listItemsQuerySchema } from '../validators/item.validators.js';
+
+const router = Router();
+
+// Fixed paths first, so "categories" and "mine" aren't treated as an :id.
+router.get('/categories', getCategories);
+router.get('/mine', protect, listMyItems);
+
+router.get('/', validate({ query: listItemsQuerySchema }), listItems);
+router.post('/', protect, validate({ body: createItemSchema }), createItem);
+
+router.get('/:id', validate({ params: idParamSchema }), optionalAuth, getItem);
+router.patch('/:id', protect, validate({ params: idParamSchema, body: updateItemSchema }), updateItem);
+router.delete('/:id', protect, validate({ params: idParamSchema }), deleteItem);
+
+export default router;

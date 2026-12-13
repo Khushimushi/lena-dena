@@ -1,6 +1,13 @@
 import mongoose from 'mongoose';
+import multer from 'multer';
 import { ApiError } from '../utils/ApiError.js';
 import { isProduction } from '../config/env.js';
+
+const MULTER_MESSAGES = {
+  LIMIT_FILE_SIZE: 'Each image must be 5 MB or smaller',
+  LIMIT_FILE_COUNT: 'You can upload at most 5 images',
+  LIMIT_UNEXPECTED_FILE: 'Too many images, or images sent in the wrong form field',
+};
 
 // Runs for any URL no route matched.
 export function notFound(req, res, next) {
@@ -38,6 +45,10 @@ export function errorHandler(err, req, res, next) {
   } else if (err.type === 'entity.parse.failed') {
     statusCode = 400;
     message = 'Request body is not valid JSON';
+  } else if (err instanceof multer.MulterError) {
+    // File upload problems: too big, too many, wrong field name.
+    statusCode = 400;
+    message = MULTER_MESSAGES[err.code] || err.message;
   }
 
   if (statusCode >= 500) console.error(err);

@@ -75,9 +75,6 @@ Code0 rated the overall risk **Medium**. It confirmed the core was sound: bcrypt
 - Test suite grew from 13 to 17 tests, including one regression test per fix.
 - Commit: <!-- TODO: add hash after committing -->
 - Learned: AI review output needs checking. One example attack was wrong even though the finding behind it was right, and the suggested fix for HIGH-1 had a weaker design than a simpler alternative.
-
-**Evidence:** <!-- TODO: screenshot path, e.g. docs/code0/activity-1-security-review.png -->
-
 ---
 
 ## Activity 2: _(planned)_ Bug Hunter on booking overlap logic (Milestone 4)
