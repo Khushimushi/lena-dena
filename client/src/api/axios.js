@@ -5,10 +5,15 @@ export const TOKEN_KEY = 'ld_token';
 // One configured axios instance for the whole app.
 // In development VITE_API_URL is unset, so requests go to /api and Vite proxies them.
 // In production set VITE_API_URL to the deployed backend, e.g. https://lena-dena-api.onrender.com/api
+// Trailing slashes are stripped so ".../api/" and ".../api" both work (otherwise URLs become "//items").
+const baseURL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 15000,
+  // Generous because Render's free tier sleeps when idle: the first request after
+  // a quiet spell waits ~30-60 s while the server boots. See <WakeUpNotice />.
+  timeout: 60000,
 });
 
 // Before every request: attach the saved JWT, if any.

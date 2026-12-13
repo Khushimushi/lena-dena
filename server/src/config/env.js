@@ -29,9 +29,12 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   // Comma-separated list of frontend origins allowed to call the API.
+  // Browsers send the Origin header without a trailing slash, so strip any that were
+  // pasted in ("https://x.vercel.app/" would otherwise silently fail every CORS check).
   clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
     .split(',')
-    .map((origin) => origin.trim()),
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
 };
 
 export const isProduction = env.nodeEnv === 'production';

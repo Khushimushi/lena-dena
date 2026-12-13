@@ -16,6 +16,7 @@ People buy expensive things they only use a few times: a DSLR for one trip, a dr
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
 - [Getting started](#getting-started)
+- [Deployment](#deployment)
 - [Testing](#testing)
 - [AI usage](#ai-usage)
 - [Known limitations](#known-limitations)
@@ -104,6 +105,7 @@ People buy expensive things they only use a few times: a DSLR for one trip, a dr
 | Uploads | multer (memory storage), sharp |
 | Testing | Vitest, Supertest, mongodb-memory-server (in-memory replica set) |
 | Tooling | oxlint, concurrently |
+| Hosting | Render (API), Vercel (frontend), MongoDB Atlas |
 
 ## Architecture
 
@@ -211,6 +213,29 @@ npm run seed --prefix server
 ```
 Creates 3 demo accounts, 12 listings and 9 reviewed past rentals. Re-running only replaces the demo accounts' listings, bookings and reviews; it refuses to run against production without `--force`.
 
+## Deployment
+
+| Part | Host | Config in this repo |
+|---|---|---|
+| API | Render (free web service) | [`render.yaml`](render.yaml) Blueprint: root `server`, `npm ci --omit=dev`, `npm start`, health check `/api/health` |
+| Frontend | Vercel | [`client/vercel.json`](client/vercel.json): sends every path to `index.html`, so links such as `/dashboard` work on refresh |
+| Database | MongoDB Atlas (free M0) | A separate database for production, e.g. `…mongodb.net/lena-dena-prod?…` |
+
+**Environment variables**
+
+| Where | Variable | Value |
+|---|---|---|
+| Render | `MONGO_URI` | Atlas connection string for the production database |
+| Render | `JWT_SECRET` | A new random string of 48+ bytes, different from development |
+| Render | `CLIENT_ORIGIN` | The Vercel URL, e.g. `https://lena-dena.vercel.app` |
+| Vercel | `VITE_API_URL` | The Render URL plus `/api`, e.g. `https://lena-dena-api.onrender.com/api` |
+
+**Order:** deploy the API first, then deploy the frontend with `VITE_API_URL` set, then set `CLIENT_ORIGIN` on Render to the Vercel URL. `VITE_API_URL` is built into the JavaScript bundle, so changing it needs a Vercel redeploy. Trailing slashes are stripped from both URLs, so either form works.
+
+**Atlas network access:** Render's free tier has no fixed outbound IP, so Atlas must allow `0.0.0.0/0`. The database is still protected by its username and password, which should be long and random.
+
+**Cold starts:** the free Render service sleeps after about 15 minutes without traffic, and the first request then takes 30–60 s. The frontend allows 60 s per request and shows a "Waking up the server…" banner if `/api/health` hasn't answered within 3 s.
+
 ## Testing
 
 ```bash
@@ -268,6 +293,7 @@ Two AI tools were used, in different roles.
 - Reviews can't be edited or deleted, and owners can't review renters.
 - **Notifications are polled, not pushed:** they can take up to 30 s to appear. WebSockets/SSE would be instant, but free hosting tiers sleep idle servers and drop long-lived connections. No email notifications.
 - No automated frontend tests; the UI was verified manually in the browser.
+- **Free-tier hosting:** the API sleeps when idle, so the first visit after a quiet spell takes up to a minute (a banner explains the wait). Atlas has to accept connections from any IP, because Render's free tier has no fixed one.
 
 ## API reference
 
