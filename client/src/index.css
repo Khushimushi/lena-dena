@@ -73,9 +73,9 @@ svg { flex-shrink: 0; }
 
 /* ---------- Layout ---------- */
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+.container { width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: 1.5rem; }
 .main { flex: 1; padding-top: 1.5rem; padding-bottom: 4rem; }
-@media (max-width: 600px) { .container { padding: 0 1rem; } }
+@media (max-width: 600px) { .container { padding-inline: 1rem; } .main { padding-top: 1rem; } }
 
 /* Header: logo left; "List an item", the bell and the account pill on the right. */
 .navbar { background: var(--white); border-bottom: 1px solid var(--line-soft); position: sticky; top: 0; z-index: 20; }
@@ -224,7 +224,10 @@ svg { flex-shrink: 0; }
   text-align: left;
 }
 .search-pill__field { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0.35rem 1.75rem; border-radius: 999px; cursor: text; }
-.search-pill__field + .search-pill__field { border-left: 1px solid var(--line); }
+/* A straight divider line; a border on a rounded field would curve. */
+.search-pill__field + .search-pill__field { position: relative; }
+.search-pill__field + .search-pill__field::before { content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 1px; background: var(--line); }
+.search-pill__field:hover::before, .search-pill__field:focus-within::before, .search-pill__field:hover + .search-pill__field::before, .search-pill__field:focus-within + .search-pill__field::before { opacity: 0; }
 .search-pill__field:hover { background: var(--surface-soft); }
 .search-pill__field span { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.01em; }
 .search-pill__field input { font: inherit; font-size: 0.93rem; border: none; padding: 0.1rem 0; background: transparent; color: var(--ink); min-width: 0; }
@@ -243,7 +246,7 @@ svg { flex-shrink: 0; }
   .hero p { font-size: 0.95rem; margin-bottom: 1.1rem; }
   .search-pill { flex-direction: column; align-items: stretch; padding: 0.4rem; border-radius: 20px; }
   .search-pill__field { padding: 0.6rem 1rem; border-radius: 14px; }
-  .search-pill__field + .search-pill__field { border-left: none; border-top: 1px solid var(--line-soft); }
+  .search-pill__field + .search-pill__field::before { top: 0; bottom: auto; left: 1rem; right: 1rem; width: auto; height: 1px; background: var(--line-soft); }
   .search-pill__button { margin-top: 0.4rem; border-radius: 14px; height: 48px; }
 }
 

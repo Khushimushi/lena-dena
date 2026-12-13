@@ -1,38 +1,48 @@
-# Lena-Dena: Rental Marketplace (MERN)
+# Lena-Dena: Rental Marketplace
 
-> *Lena-Dena* is Hindi for "give and take".
+**Lena-Dena is a peer-to-peer rental marketplace built with the MERN stack.** People own expensive things they rarely use: a DSLR for one trip, a drill for one shelf, a tent for one weekend. On Lena-Dena, owners list those items with a daily price, and renters book them for specific dates. Owners accept or decline each request, the system guarantees an item is never double-booked, and renters review an item after returning it.
 
-People buy expensive things they only use a few times: a DSLR for one trip, a drill for one shelf, a tent for one weekend. **Lena-Dena lets owners list those items for rent and lets renters book them for specific dates.** Owners approve requests, the system guarantees an item is never double-booked, and renters review items after returning them.
-
-- **Live demo:** https://lena-dena-ten.vercel.app (API: https://lena-dena-api.onrender.com/api/health). The free API server sleeps when idle, so the first load can take up to a minute.
-- **Repository:** https://github.com/Khushimushi/lena-dena
-- **Demo logins** (after seeding): `priya@example.com` / `arjun@example.com` (owners), `demo@example.com` (renter), password `demo12345`
-
-![Browse page](docs/screenshots/browse.jpg)
+![Browse page: search bar, category row and listings](docs/screenshots/browse.jpg)
 
 ## Contents
-- [Features](#features)
+- [Deployment links](#deployment-links)
+- [Features and functionality](#features-and-functionality)
+- [Technologies used](#technologies-used)
+- [Application architecture](#application-architecture)
+- [Setup and installation](#setup-and-installation)
 - [Screenshots](#screenshots)
-- [Tech stack](#tech-stack)
-- [Architecture](#architecture)
-- [Getting started](#getting-started)
+- [AI development experience](#ai-development-experience)
+- [Tasks where Code0 was used](#tasks-where-code0-was-used)
 - [Deployment](#deployment)
 - [Testing](#testing)
-- [AI usage](#ai-usage)
 - [Known limitations](#known-limitations)
 - [API reference](#api-reference)
 
-## Features
+## Deployment links
+
+| | Link |
+|---|---|
+| **Live app** (Vercel) | https://lena-dena-ten.vercel.app |
+| **API health check** (Render) | https://lena-dena-api.onrender.com/api/health |
+| **Repository** | https://github.com/Khushimushi/lena-dena |
+| **Code0 log book** | [CODE0_LOG.md](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md) |
+
+The API runs on Render's free tier and sleeps when idle, so the first request after a quiet spell can take up to a minute. The app shows a "Waking up the server" banner while it waits.
+
+**Demo accounts:** `priya@example.com` and `arjun@example.com` (owners), `demo@example.com` (renter). The password for all three is `demo12345`.
+
+## Features and functionality
 
 | Area | What you can do |
 |---|---|
-| **Accounts** | Register, log in, edit profile, change password |
+| **Accounts** | Register, log in, edit your profile, change your password |
 | **Listings** | List an item with up to 5 photos; edit, pause or delete it |
-| **Browse** | Search, filter by category/city/price, sort (newest, price, top rated), paginate; filters live in the URL |
-| **Bookings** | Pick dates on an availability calendar, see the price, request; owner accepts/declines; cancel; mark returned |
+| **Browse** | Search by keyword and city, pick a category, filter by price, sort (newest, price, top rated), paginate |
+| **Bookings** | Pick dates on an availability calendar, see the total, send a request; the owner accepts or declines; cancel; mark as returned |
 | **Dashboard** | Requests to answer, items out on rent, upcoming rentals, earnings, per-listing stats |
 | **Reviews** | Rate a completed rental 1–5 stars, once; ratings drive "Top rated" |
-| **Notifications** | Bell with unread count for every booking and review event |
+| **Notifications** | A bell with an unread count for every booking and review event |
+| **Responsive UI** | Works on phones and desktops; sky-blue and white theme built on a single hue |
 
 ### Authentication
 - Passwords hashed with bcrypt; stateless JWT auth (`Authorization: Bearer`, 7-day expiry) on protected API routes and protected React routes. After login you return to the page you were trying to open
@@ -48,6 +58,7 @@ People buy expensive things they only use a few times: a DSLR for one trip, a dr
 - Title, description, category, condition, daily price (₹), city, up to 5 photos with instant previews and a chosen cover photo
 - Photos are resized server-side to max 1200 px WebP with EXIF (e.g. GPS) stripped; files that aren't real images are rejected even if renamed
 - Only the owner can change a listing, and only with photos they uploaded themselves
+- A search bar for what you want and where, a scrollable row of categories with icons, and a Filters panel for price range and sort order
 - Search, filters and sorting are stored in the URL (`/?q=tent&category=outdoor&sort=price_asc`), so results are shareable and survive refresh
 
 ### Bookings
@@ -86,28 +97,20 @@ People buy expensive things they only use a few times: a DSLR for one trip, a dr
 - Saved **in the same transaction as the change they describe**, so a change that rolls back never leaves a notification behind
 - The badge polls one indexed count every 30 s, only while the tab is visible; MongoDB deletes notifications after 90 days (TTL index)
 
-## Screenshots
-
-| Booking with the availability calendar | Reviews |
-|---|---|
-| ![Item page with date range selected and price summary](docs/screenshots/item-booking.jpg) | ![Item page reviews section](docs/screenshots/reviews.jpg) |
-| **Owner dashboard** | **Renter view with a notification** |
-| ![Owner dashboard with stats and listings table](docs/screenshots/dashboard.jpg) | ![Notification dropdown and accepted rental](docs/screenshots/notifications.jpg) |
-
-## Tech stack
+## Technologies used
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, Vite, React Router 7, Axios, plain CSS with design tokens |
+| Frontend | React 19, Vite, React Router 7, Axios, plain CSS with design tokens, lucide-react icons, Plus Jakarta Sans (self-hosted with Fontsource) |
 | Backend | Node.js 20+, Express 5 |
 | Database | MongoDB Atlas with Mongoose (transactions, aggregation, TTL index) |
 | Auth & validation | JWT, bcryptjs, zod, express-rate-limit |
 | Uploads | multer (memory storage), sharp |
 | Testing | Vitest, Supertest, mongodb-memory-server (in-memory replica set) |
 | Tooling | oxlint, concurrently |
-| Hosting | Render (API), Vercel (frontend), MongoDB Atlas |
+| Hosting | Render (API), Vercel (frontend), MongoDB Atlas (database) |
 
-## Architecture
+## Application architecture
 
 ```mermaid
 flowchart LR
@@ -185,7 +188,7 @@ lena-dena/
 └── CODE0_LOG.md        # Code0 activities, verification and outcomes
 ```
 
-## Getting started
+## Setup and installation
 
 ### Prerequisites
 - Node.js 20.6 or newer
@@ -219,7 +222,47 @@ npm run seed:photos --prefix server
 ```
 The photos are openly licensed images from Wikimedia Commons; authors and licences are in [`server/scripts/seed-images/CREDITS.md`](server/scripts/seed-images/CREDITS.md).
 
+## Screenshots
+
+| Booking with the availability calendar | Item details and reviews |
+|---|---|
+| ![Item page with a date range selected and the price summary](docs/screenshots/item-booking.jpg) | ![Item page with owner, description and reviews](docs/screenshots/reviews.jpg) |
+| **Owner dashboard** | **Renter's bookings** |
+| ![Owner dashboard with stats and the listings table](docs/screenshots/dashboard.jpg) | ![My rentals with status filters and completed bookings](docs/screenshots/bookings.jpg) |
+
+**On a phone:** browse and item page
+
+![Browse and item pages on a phone](docs/screenshots/mobile.jpg)
+
+## AI development experience
+
+Two AI tools were used, in different roles.
+
+**Code0 (VS Code extension), as an independent reviewer and tester.** I used its Chat specialists (Security Reviewer, Test Writer, Bug Hunter, PR Reviewer) at four milestones, mostly in report-only mode, with every file write and command approved by hand on a free OpenRouter model. Each activity is written up in the log book, **[CODE0_LOG.md](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md)**, with:
+- the exact prompt;
+- what Code0 found;
+- what I verified independently (reproducing bugs with tests, mutation checks, reading the cited code);
+- what I accepted, changed or rejected, and why;
+- the commit that came out of it.
+
+**Claude Code (Anthropic), as a pair programmer.** It was used to plan the milestones, propose designs, write and explain the code feature by feature, run the tests and check each feature in a browser. Decisions on scope and trade-offs were mine (for example: cutting payments, storing photos in MongoDB, polling instead of WebSockets), and I reviewed and committed each milestone myself.
+
+**What I learned:** AI output was treated like a colleague's pull request. Its claims were reproduced before being acted on, its tests had to fail against broken code before they were trusted, and its suggestions were weighed against the design rather than applied as given. Code0 was strongest at spotting patterns (a check-then-act race, missing rate limits) and weakest at writing reliable tests and at "no issues found" verdicts, which needed the most checking.
+
+## Tasks where Code0 was used
+
+Four tasks, each documented in full in the [log book](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md):
+
+| # | Task | Code0 feature | What happened | Commit |
+|---|---|---|---|---|
+| 1 | [Security review of authentication](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-1-security-review-of-authentication) | Security Reviewer | 8 findings. 5 fixed test-first, including a HIGH: old tokens stayed valid after a password change. 1 deferred, 1 accepted, 1 rejected with reasons. I fixed HIGH-1 with a `tokenVersion` counter instead of Code0's timestamp suggestion. | `e456c15` |
+| 2 | [Edge-case tests for listings and uploads](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-2-edge-case-tests-for-listings-and-image-uploads) | Test Writer | 15 tests added (34 → 49). Needed 3 drafts: the first had 5 of 12 broken or redundant tests (non-existent imports, wrong expectations). A mutation check proved the final tests catch real regressions. | `1d5eaaa` |
+| 3 | [Bug hunt on bookings](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-3-bug-hunter-on-the-booking-feature-milestone-4) | Bug Hunter | Found a **real race condition**: a double-submit created duplicate requests. Reproduced 9/10 times and fixed with a transaction. Rejected Code0's suggested unique index, which would have blocked legitimate bookings for different dates. | `ad62ac9` |
+| 4 | [Pre-submission PR review (41 files)](https://github.com/Khushimushi/lena-dena/blob/main/CODE0_LOG.md#activity-4-pr-review-of-everything-built-after-activity-3) | PR Reviewer | Code0 said "ready to merge" twice. Round 1 cited files that don't exist and labelled guesses as confirmed; after pushback round 2 was accurate, but **still missed a real race** in the notification badge, which I found, reproduced and fixed. | `da7b893` |
+
 ## Deployment
+
+The live links are listed under [Deployment links](#deployment-links).
 
 | Part | Host | Config in this repo |
 |---|---|---|
@@ -268,23 +311,6 @@ npm test --prefix server
 - Every feature was also checked end to end in a browser against MongoDB Atlas
 
 Frontend checks: `npm run lint --prefix client` (oxlint) and `npm run build --prefix client`. There are no automated UI tests (see limitations).
-
-## AI usage
-
-Two AI tools were used, in different roles.
-
-**Claude Code (Anthropic), as a pair programmer.** It was used to plan the milestones, propose designs, write and explain the code feature by feature, run the tests and check each feature in a browser. Decisions on scope and trade-offs were made by me (for example: cutting payments, storing photos in MongoDB, polling instead of WebSockets), and I reviewed and committed each milestone myself.
-
-**Code0 (VS Code extension), as an independent reviewer and tester.** It was used for 4 documented activities. Each one recorded what it found, what was **independently verified** (reproduced with tests, mutation checks, reading the code), and what was accepted or rejected. Full details are in **[CODE0_LOG.md](CODE0_LOG.md)**.
-
-| # | Code0 activity | Result |
-|---|---|---|
-| 1 | **Security review** of authentication | 8 findings. 5 fixed test-first (incl. a HIGH: old tokens stayed valid after a password change), 1 deferred, 1 accepted, 1 rejected with reasons. I implemented HIGH-1 with a `tokenVersion` counter instead of Code0's timestamp suggestion. |
-| 2 | **Test writer** for listing and upload edge cases | 15 tests added. Needed 3 drafts: the first had 5 of 12 broken or redundant tests (non-existent imports, wrong expectations). A mutation check proved the final tests catch real regressions. |
-| 3 | **Bug hunter** on bookings | Found a **real race condition** (double-submit created duplicate requests), reproduced 9/10 times and fixed with a transaction. Rejected Code0's suggested unique index, which would have blocked legitimate bookings for different dates. |
-| 4 | **PR review** of everything built after Activity 3 (41 files) | Code0 said "ready to merge" twice. Checking showed round 1 cited files that don't exist and labelled guesses as confirmed. I pushed back and round 2 was accurate, but **still missed a real race** in the notification badge. I found it myself, reproduced it by forcing the request timing, and fixed it. |
-
-**Lesson:** AI output was treated like a colleague's pull request. Its claims were reproduced before being acted on, its tests had to fail against broken code before they were trusted, and its suggestions were weighed against the design rather than applied as given.
 
 ## Known limitations
 - **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
