@@ -7,6 +7,7 @@ import ItemFormPage from './pages/ItemFormPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
+import BookingsPage from './pages/BookingsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // All client-side routes live here. Pages render inside <Layout />.
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/items/new" element={<ItemFormPage />} />
           <Route path="/items/:id/edit" element={<ItemFormPage />} />
+          <Route path="/bookings" element={<BookingsPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

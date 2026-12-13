@@ -1,14 +1,20 @@
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
-// Every test file gets a throwaway MongoDB running in memory,
-// so tests are fast, repeatable and never touch Atlas.
+// Every test file gets a throwaway MongoDB running in memory, so tests are
+// fast, repeatable and never touch Atlas. It's a one-node *replica set*
+// (like Atlas) because accepting a booking uses a transaction, and MongoDB
+// only supports transactions on replica sets.
 let mongo;
 
 beforeAll(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   await mongoose.connect(mongo.getUri());
+  // Create collections and indexes up front: creating them inside a
+  // transaction on first use isn't allowed.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.createCollection()));
+  await mongoose.syncIndexes();
 });
 
 // Start each test with empty collections.

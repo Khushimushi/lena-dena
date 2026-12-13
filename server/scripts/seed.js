@@ -5,6 +5,7 @@ import { env } from '../src/config/env.js';
 import { connectDB, disconnectDB } from '../src/config/db.js';
 import { User } from '../src/models/User.js';
 import { Item } from '../src/models/Item.js';
+import { Booking } from '../src/models/Booking.js';
 import { deleteImages } from '../src/services/image.service.js';
 
 if (env.nodeEnv === 'production' && !process.argv.includes('--force')) {
@@ -67,6 +68,8 @@ async function main() {
   const oldItems = await Item.find({ owner: { $in: ownerIds } }).select('images');
   await deleteImages(oldItems.flatMap((i) => i.images));
   await Item.deleteMany({ owner: { $in: ownerIds } });
+  // ...and any bookings the demo accounts made or received, so none point at deleted items.
+  await Booking.deleteMany({ $or: [{ owner: { $in: ownerIds } }, { renter: { $in: ownerIds } }] });
 
   // Spread createdAt over the past few weeks so "Newest" sorting looks natural.
   const now = Date.now();

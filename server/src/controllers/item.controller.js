@@ -1,4 +1,5 @@
 import { Item } from '../models/Item.js';
+import { Booking, ACTIVE_STATUSES } from '../models/Booking.js';
 import { ApiError } from '../utils/ApiError.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 import { assertImagesBelongTo, deleteImages } from '../services/image.service.js';
@@ -46,7 +47,7 @@ export async function listItems(req, res) {
       .skip((page - 1) * limit)
       .limit(limit)
       .populate('owner', OWNER_PUBLIC_FIELDS)
-      .select('-__v')
+      .select('-__v -bookingVersion')
       .lean(), // plain objects: faster for read-only lists
     Item.countDocuments(filter),
   ]);
@@ -62,7 +63,7 @@ export async function listItems(req, res) {
 
 // GET /api/items/mine  (protected) - the owner's listings, including paused ones
 export async function listMyItems(req, res) {
-  const items = await Item.find({ owner: req.user._id }).sort({ createdAt: -1 }).select('-__v').lean();
+  const items = await Item.find({ owner: req.user._id }).sort({ createdAt: -1 }).select('-__v -bookingVersion').lean();
   res.json({ success: true, data: { items } });
 }
 
@@ -104,6 +105,14 @@ export async function updateItem(req, res) {
 // DELETE /api/items/:id  (owner only)
 export async function deleteItem(req, res) {
   const item = await findOwnedItem(req.params.id, req.user);
+
+  // Don't pull a listing out from under renters who are waiting or booked.
+  // Finished bookings keep the item's title as a snapshot, so history survives.
+  const active = await Booking.exists({ item: item._id, status: { $in: ACTIVE_STATUSES } });
+  if (active) {
+    throw ApiError.conflict('This item has pending or upcoming bookings. Pause the listing instead, or resolve the bookings first.');
+  }
+
   await item.deleteOne();
   await deleteImages(item.images);
   res.json({ success: true, data: { id: item._id } });

@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useCategories } from '../hooks/useCategories';
 import { CONDITION_LABELS, formatMonthYear, formatPrice } from '../utils/format';
 import ItemImage from '../components/items/ItemImage';
+import BookingPanel from '../components/bookings/BookingPanel';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
 
@@ -71,6 +72,10 @@ function OwnerActions({ item, onChange }) {
 
   return (
     <div className="card side-card">
+      <p className="price-lg">
+        {formatPrice(item.pricePerDay)}
+        <small> / day</small>
+      </p>
       <h2>Your listing</h2>
       <p className="text-muted">
         {item.isActive ? 'Visible to renters.' : 'Paused: hidden from search until you resume it.'}
@@ -80,6 +85,9 @@ function OwnerActions({ item, onChange }) {
         <Link to={`/items/${item._id}/edit`} className="btn btn--primary btn--block">
           Edit listing
         </Link>
+        <Link to="/bookings?view=owner" className="btn btn--outline btn--block">
+          Booking requests
+        </Link>
         <button type="button" className="btn btn--outline btn--block" onClick={toggleActive} disabled={busy}>
           {item.isActive ? 'Pause listing' : 'Resume listing'}
         </button>
@@ -87,25 +95,6 @@ function OwnerActions({ item, onChange }) {
           Delete
         </button>
       </div>
-    </div>
-  );
-}
-
-function RentPanel({ item }) {
-  const { isAuthenticated } = useAuth();
-  return (
-    <div className="card side-card">
-      <p className="price-lg">
-        {formatPrice(item.pricePerDay)}
-        <small> / day</small>
-      </p>
-      {isAuthenticated ? (
-        <p className="text-muted">Date selection and booking requests are coming in the next milestone.</p>
-      ) : (
-        <Link to="/login" state={{ from: { pathname: `/items/${item._id}` } }} className="btn btn--primary btn--block">
-          Log in to rent
-        </Link>
-      )}
     </div>
   );
 }
@@ -191,7 +180,7 @@ export default function ItemDetailsPage() {
         </div>
 
         <aside className="details__side">
-          {isOwner ? <OwnerActions item={item} onChange={setItem} /> : <RentPanel item={item} />}
+          {isOwner ? <OwnerActions item={item} onChange={setItem} /> : <BookingPanel item={item} />}
         </aside>
       </div>
     </section>

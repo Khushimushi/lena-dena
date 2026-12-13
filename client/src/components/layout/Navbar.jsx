@@ -23,6 +23,7 @@ export default function Navbar() {
           {isAuthenticated ? (
             <>
               <NavLink to="/items/new">List an item</NavLink>
+              <NavLink to="/bookings">Bookings</NavLink>
               <NavLink to="/profile" className="navbar__user">
                 <span className="avatar avatar--sm">
                   {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.name.charAt(0).toUpperCase()}

@@ -45,7 +45,7 @@ lena-dena/
 
 ### Prerequisites
 - Node.js 20.6 or newer
-- A MongoDB connection string (free MongoDB Atlas cluster, or a local `mongod`)
+- A MongoDB connection string: a free MongoDB Atlas cluster, or a local `mongod` running as a replica set (bookings use transactions)
 
 ### Install
 ```bash
@@ -71,7 +71,7 @@ npm run dev
 ```bash
 npm run seed --prefix server
 ```
-Creates 3 demo accounts and 12 listings. Log in as `priya@example.com`, `arjun@example.com` or `demo@example.com`, password `demo12345`. Re-running only replaces the demo accounts' listings.
+Creates 3 demo accounts and 12 listings. Log in as `priya@example.com`, `arjun@example.com` or `demo@example.com`, password `demo12345`. Re-running only replaces the demo accounts' listings and bookings.
 
 ### Test
 ```bash
@@ -100,6 +100,23 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 - Item details page with gallery and owner info (public fields only)
 - Owners can edit, pause/resume (hidden from search) or delete their listings; only the owner can change a listing, and only with photos they uploaded
 
+### Bookings (Milestone 4)
+- Availability calendar on each item: booked days are struck through, past days disabled, and a selected range can't cross booked days or exceed 30 days
+- Live price preview (`days × price/day`); the **server** recomputes the total from its own copy of the price, so a request can't set its own total. The price is snapshotted on the booking, so later price changes don't affect it
+- Lifecycle: `pending → accepted → completed`, or `rejected` / `cancelled`. A single transition table in `booking.service.js` defines who may do what:
+  | From | To | Who | Rule |
+  |---|---|---|---|
+  | pending | accepted / rejected | owner | |
+  | pending | cancelled | renter | |
+  | accepted | cancelled | owner or renter | only before the start date |
+  | accepted | completed | owner ("mark as returned") | only once the rental has started |
+- **No double bookings, even under a race.** Accepting runs in a MongoDB transaction that re-checks for overlaps and writes to the item, so two simultaneous acceptances for the same item conflict and MongoDB retries one, which then sees the clash. A test fires two accepts at once and expects exactly one to win. Removing the protection makes that test fail (both get accepted)
+- Accepting a request automatically declines other pending requests for overlapping dates
+- Dates are calendar days (`YYYY-MM-DD`, both ends inclusive, so 14–16 Dec = 3 days) stored at UTC midnight, so they never shift with time zones; "today" is India time
+- Contact details (email, phone) are only shared between renter and owner once a booking is accepted
+- Bookings page with "My rentals" / "Requests for my items" views and status filters
+- Listings with pending or upcoming bookings can't be deleted (pause instead); past bookings keep the item title if the listing is deleted later
+
 ## Known limitations
 - **JWT in `localStorage`:** an XSS bug could read the token. Mitigations: React escapes rendered text, the code has no `dangerouslySetInnerHTML`/`eval`, and a password change revokes old tokens. An httpOnly cookie would be safer but needs `SameSite=None` cross-site cookies between Vercel and Render, which browsers increasingly block.
 - **Registration reveals existing emails** (409 response). Avoiding that properly needs an email-verification flow, which is out of scope. Mitigated by the IP rate limit.
@@ -108,6 +125,10 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 - **Photos are stored in MongoDB** (~100–200 KB each after compression), not object storage. That keeps setup to a single service and survives redeploys on hosts with temporary disks, but Atlas's free tier (512 MB) limits it to a few thousand photos. Uploads are capped at 30 requests per user per hour. Moving to S3/Cloudinary later only changes `image.controller.js` and `imageUrl()`.
 - Photos uploaded in the form but never saved to a listing stay in the database (no cleanup job yet).
 - Search uses case-insensitive regex (it supports partial words like "cam"), which scans the collection. That's fine at this scale; a large catalogue would need MongoDB Atlas Search.
+- **No payments:** the "total" is an agreed price; renter and owner settle payment and the deposit in person.
+- **Requires a MongoDB replica set** (for transactions). Atlas always is one; a plain local `mongod` must be started as a single-node replica set (`mongod --replSet rs0` then `rs.initiate()`).
+- Bookings aren't completed automatically: the owner marks an item returned. Accepted bookings whose dates have passed stay "accepted" until then.
+- Pending requests aren't expired automatically if the owner never responds (the renter can cancel them).
 
 ## API reference
 
@@ -129,6 +150,11 @@ API tests use Vitest + Supertest against an in-memory MongoDB (`mongodb-memory-s
 | DELETE | `/api/items/:id` | owner | Delete a listing and its photos |
 | POST | `/api/images` | ✔ | Upload up to 5 photos (multipart field `images`) → ids |
 | GET | `/api/images/:id` | – | Serve a photo (cached long-term) |
+| GET | `/api/items/:id/availability` | – | Accepted date ranges from today on (no renter details) |
+| POST | `/api/bookings` | ✔ | Request to book: `{ itemId, startDate, endDate, message? }` (dates `YYYY-MM-DD`) |
+| GET | `/api/bookings` | ✔ | `role=renter` (my rentals) or `role=owner` (requests for my items), optional `status` |
+| GET | `/api/bookings/:id` | renter/owner | One booking |
+| PATCH | `/api/bookings/:id/status` | renter/owner | `{ status: accepted \| rejected \| cancelled \| completed, note? }` |
 
 ## API response format
 

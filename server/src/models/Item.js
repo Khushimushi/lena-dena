@@ -40,6 +40,11 @@ const itemSchema = new mongoose.Schema(
     // Filled in by the reviews feature later; stored here so browse can sort by rating cheaply.
     ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
     ratingCount: { type: Number, default: 0 },
+    // Incremented whenever a booking for this item is accepted. Every acceptance
+    // writes to this field inside a transaction, so two simultaneous acceptances
+    // collide (write conflict) and MongoDB retries one: they can't both pass the
+    // overlap check. See services/booking.service.js.
+    bookingVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
@@ -51,6 +56,7 @@ itemSchema.index({ isActive: 1, pricePerDay: 1 });
 itemSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.__v;
+    delete ret.bookingVersion;
     return ret;
   },
 });
